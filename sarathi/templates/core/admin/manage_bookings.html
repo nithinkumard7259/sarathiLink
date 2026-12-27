@@ -1,0 +1,452 @@
+{% extends "core/base.html" %}
+
+{% block title %}Manage Bookings - Admin Panel{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 mb-0">
+                <i class="fas fa-calendar-check me-2"></i>Manage Bookings
+            </h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}">Dashboard</a></li>
+                    <li class="breadcrumb-item active">Manage Bookings</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Filters and Search -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Booking Status</label>
+                    <select name="status" class="form-select">
+                        <option value="">All Statuses</option>
+                        {% for status_code, status_name in status_choices %}
+                        <option value="{{ status_code }}" {% if current_status == status_code %}selected{% endif %}>
+                            {{ status_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">From Date</label>
+                    <input type="date" name="date_from" class="form-control" value="{{ date_from }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">To Date</label>
+                    <input type="date" name="date_to" class="form-control" value="{{ date_to }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Search</label>
+                    <input type="text" name="search" class="form-control" 
+                           placeholder="Search by traveler, vehicle, or location..." 
+                           value="{{ search_query }}">
+                </div>
+                <div class="col-md-1">
+                    <label class="form-label">&nbsp;</label>
+                    <div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-search me-1"></i> Filter
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bookings Table -->
+    <div class="card">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-list me-2"></i>Bookings List</span>
+                <span class="badge bg-info">{{ page_obj.paginator.count }} Total Bookings</span>
+            </div>
+        </div>
+        <div class="card-body">
+            {% if page_obj %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Traveler</th>
+                            <th>Vehicle</th>
+                            <th>Driver</th>
+                            <th>Journey Details</th>
+                            <th>Passengers</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Booked Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for booking in page_obj %}
+                        <tr class="{% if booking.status == 'PENDING' %}table-warning{% elif booking.status == 'CANCELLED' %}table-danger{% elif booking.status == 'COMPLETED' %}table-success{% endif %}">
+                            <td>
+                                <strong>#{{ booking.id }}</strong>
+                            </td>
+                            <td>
+                                <i class="fas fa-user-circle me-1"></i>
+                                <strong>{{ booking.traveler.user.get_full_name|default:booking.traveler.user.username }}</strong>
+                                <br>
+                                <small class="text-muted">{{ booking.traveler.phone }}</small>
+                            </td>
+                            <td>
+                                <i class="fas fa-car me-1"></i>
+                                {{ booking.vehicle.vehicle_number }}
+                                <br>
+                                <small class="text-muted">{{ booking.vehicle.brand }} {{ booking.vehicle.model }}</small>
+                            </td>
+                            <td>
+                                <i class="fas fa-user me-1"></i>
+                                {{ booking.driver.user.get_full_name|default:booking.driver.user.username }}
+                                <br>
+                                <small class="text-muted">{{ booking.driver.phone }}</small>
+                            </td>
+                            <td>
+                                <i class="fas fa-map-marker-alt text-danger me-1"></i> {{ booking.pickup_location }}
+                                <br>
+                                <i class="fas fa-arrow-right text-success mx-2"></i>
+                                <br>
+                                <i class="fas fa-flag-checkered text-success me-1"></i> {{ booking.drop_location }}
+                                <br>
+                                <small class="text-muted">
+                                    <i class="fas fa-calendar-alt me-1"></i> {{ booking.journey_date|date:"Y-m-d" }}
+                                </small>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-info">
+                                    <i class="fas fa-users me-1"></i> {{ booking.passengers }}
+                                </span>
+                            </td>
+                            <td>
+                                <strong class="text-success">${{ booking.total_amount|floatformat:2 }}</strong>
+                            </td>
+                            <td>
+                                <form method="post" action="{% url 'update_booking_status' booking.id %}" class="status-form">
+                                    {% csrf_token %}
+                                    <select name="status" class="form-select form-select-sm status-select" data-booking-id="{{ booking.id }}">
+                                        <option value="PENDING" {% if booking.status == 'PENDING' %}selected{% endif %}>
+                                            ⏳ Pending
+                                        </option>
+                                        <option value="CONFIRMED" {% if booking.status == 'CONFIRMED' %}selected{% endif %}>
+                                            ✅ Confirmed
+                                        </option>
+                                        <option value="COMPLETED" {% if booking.status == 'COMPLETED' %}selected{% endif %}>
+                                            🎯 Completed
+                                        </option>
+                                        <option value="CANCELLED" {% if booking.status == 'CANCELLED' %}selected{% endif %}>
+                                            ❌ Cancelled
+                                        </option>
+                                    </select>
+                                </form>
+                            </td>
+                            <td>
+                                <small>
+                                    {{ booking.booked_at|date:"Y-m-d" }}
+                                    <br>
+                                    {{ booking.booked_at|time:"H:i" }}
+                                </small>
+                            </td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#viewBookingModal{{ booking.id }}">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#editBookingModal{{ booking.id }}">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                            </td>
+                        </tr>
+
+                        <!-- View Booking Modal -->
+                        <div class="modal fade" id="viewBookingModal{{ booking.id }}" tabindex="-1">
+                            <div class="modal-dialog modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">
+                                            <i class="fas fa-calendar-check me-2"></i>Booking Details #{{ booking.id }}
+                                        </h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="card mb-3">
+                                                    <div class="card-header bg-primary text-white">
+                                                        <i class="fas fa-user"></i> Traveler Information
+                                                    </div>
+                                                    <div class="card-body">
+                                                        <p><strong>Name:</strong> {{ booking.traveler.user.get_full_name|default:booking.traveler.user.username }}</p>
+                                                        <p><strong>Phone:</strong> {{ booking.traveler.phone }}</p>
+                                                        <p><strong>Email:</strong> {{ booking.traveler.user.email|default:"Not provided" }}</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="card mb-3">
+                                                    <div class="card-header bg-success text-white">
+                                                        <i class="fas fa-car"></i> Vehicle Information
+                                                    </div>
+                                                    <div class="card-body">
+                                                        <p><strong>Number:</strong> {{ booking.vehicle.vehicle_number }}</p>
+                                                        <p><strong>Model:</strong> {{ booking.vehicle.brand }} {{ booking.vehicle.model }}</p>
+                                                        <p><strong>Type:</strong> {{ booking.vehicle.get_vehicle_type_display }}</p>
+                                                        <p><strong>Capacity:</strong> {{ booking.vehicle.seating_capacity }} seats</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="card mb-3">
+                                                    <div class="card-header bg-info text-white">
+                                                        <i class="fas fa-user-tie"></i> Driver Information
+                                                    </div>
+                                                    <div class="card-body">
+                                                        <p><strong>Name:</strong> {{ booking.driver.user.get_full_name|default:booking.driver.user.username }}</p>
+                                                        <p><strong>Phone:</strong> {{ booking.driver.phone }}</p>
+                                                        <p><strong>License:</strong> {{ booking.driver.license_number }}</p>
+                                                        <p><strong>Experience:</strong> {{ booking.driver.experience_years }} years</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="card mb-3">
+                                                    <div class="card-header bg-warning text-white">
+                                                        <i class="fas fa-route"></i> Journey Details
+                                                    </div>
+                                                    <div class="card-body">
+                                                        <p><strong>Pickup:</strong> {{ booking.pickup_location }}</p>
+                                                        <p><strong>Drop:</strong> {{ booking.drop_location }}</p>
+                                                        <p><strong>Date:</strong> {{ booking.journey_date|date:"F d, Y" }}</p>
+                                                        <p><strong>Passengers:</strong> {{ booking.passengers }}</p>
+                                                        <p><strong>Total Amount:</strong> <strong class="text-success">${{ booking.total_amount|floatformat:2 }}</strong></p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="card">
+                                            <div class="card-header bg-secondary text-white">
+                                                <i class="fas fa-history"></i> Booking Timeline
+                                            </div>
+                                            <div class="card-body">
+                                                <ul class="list-group">
+                                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                        Booked
+                                                        <span>{{ booking.booked_at|date:"F d, Y H:i:s" }}</span>
+                                                    </li>
+                                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                        Journey Date
+                                                        <span>{{ booking.journey_date|date:"F d, Y" }}</span>
+                                                    </li>
+                                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                        Current Status
+                                                        <span class="badge {% if booking.status == 'CONFIRMED' %}bg-success{% elif booking.status == 'COMPLETED' %}bg-info{% elif booking.status == 'CANCELLED' %}bg-danger{% else %}bg-warning{% endif %}">
+                                                            {{ booking.get_status_display }}
+                                                        </span>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Edit Booking Modal -->
+                        <div class="modal fade" id="editBookingModal{{ booking.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">
+                                            <i class="fas fa-edit me-2"></i>Edit Booking #{{ booking.id }}
+                                        </h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <form method="post" action="{% url 'update_booking_status' booking.id %}">
+                                        {% csrf_token %}
+                                        <div class="modal-body">
+                                            <div class="mb-3">
+                                                <label class="form-label">Booking Status</label>
+                                                <select name="status" class="form-select">
+                                                    <option value="PENDING" {% if booking.status == 'PENDING' %}selected{% endif %}>Pending</option>
+                                                    <option value="CONFIRMED" {% if booking.status == 'CONFIRMED' %}selected{% endif %}>Confirmed</option>
+                                                    <option value="COMPLETED" {% if booking.status == 'COMPLETED' %}selected{% endif %}>Completed</option>
+                                                    <option value="CANCELLED" {% if booking.status == 'CANCELLED' %}selected{% endif %}>Cancelled</option>
+                                                </select>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Total Amount ($)</label>
+                                                <input type="number" name="total_amount" class="form-control" value="{{ booking.total_amount }}" step="0.01">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Passengers Count</label>
+                                                <input type="number" name="passengers" class="form-control" value="{{ booking.passengers }}" min="1">
+                                            </div>
+                                            <div class="alert alert-info">
+                                                <i class="fas fa-info-circle me-2"></i>
+                                                Changing status will affect the booking's availability and notifications.
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <button type="submit" class="btn btn-primary">Save Changes</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if page_obj.paginator.num_pages > 1 %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{% if current_status %}&status={{ current_status }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ num }}{% if current_status %}&status={{ current_status }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">
+                                    {{ num }}
+                                </a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if current_status %}&status={{ current_status }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                <h5>No bookings found</h5>
+                <p class="text-muted">Try adjusting your search or filter criteria.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mt-4">
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-warning bg-opacity-10">
+                    <i class="fas fa-clock text-warning"></i>
+                </div>
+                <h3 class="mb-0">{{ pending_count|default:"0" }}</h3>
+                <small class="text-muted">Pending Bookings</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-success bg-opacity-10">
+                    <i class="fas fa-check-circle text-success"></i>
+                </div>
+                <h3 class="mb-0">{{ confirmed_count|default:"0" }}</h3>
+                <small class="text-muted">Confirmed Bookings</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-info bg-opacity-10">
+                    <i class="fas fa-flag-checkered text-info"></i>
+                </div>
+                <h3 class="mb-0">{{ completed_count|default:"0" }}</h3>
+                <small class="text-muted">Completed Trips</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-danger bg-opacity-10">
+                    <i class="fas fa-chart-line text-danger"></i>
+                </div>
+                <h3 class="mb-0">${{ total_revenue|default:"0"|floatformat:2 }}</h3>
+                <small class="text-muted">Total Revenue</small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-submit form when status changes
+    document.querySelectorAll('.status-select').forEach(select => {
+        select.addEventListener('change', function() {
+            const form = this.closest('.status-form');
+            if (confirm('Are you sure you want to change the booking status?')) {
+                form.submit();
+            } else {
+                this.value = this.getAttribute('data-original-value');
+            }
+        });
+        
+        // Store original value
+        select.setAttribute('data-original-value', select.value);
+    });
+
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl)
+    });
+
+    // Filter by status with animation
+    document.querySelectorAll('.status-filter-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const status = this.getAttribute('data-status');
+            if (status) {
+                window.location.href = window.location.pathname + '?status=' + status;
+            }
+        });
+    });
+
+    // Export functionality (optional)
+    function exportBookings() {
+        window.location.href = window.location.pathname + '?export=true' + window.location.search;
+    }
+</script>
+{% endblock %}

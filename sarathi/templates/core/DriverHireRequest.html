@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+<form method="post">
+    {% csrf_token %}
+    
+    <!-- Owner -->
+    <label for="owner">Owner:</label>
+    <select id="owner" name="owner" required>
+        <!-- Example options; in Django you’d loop through VehicleOwner objects -->
+        <option value="1">Owner 1</option>
+        <option value="2">Owner 2</option>
+        <option value="3">Owner 3</option>
+    </select>
+    <br><br>
+
+    <!-- Driver -->
+    <label for="driver">Driver:</label>
+    <select id="driver" name="driver" required>
+        <!-- Example options; in Django you’d loop through Driver objects -->
+        <option value="1">Driver 1</option>
+        <option value="2">Driver 2</option>
+        <option value="3">Driver 3</option>
+    </select>
+    <br><br>
+
+    <!-- Message -->
+    <label for="message">Message:</label>
+    <textarea id="message" name="message" rows="4" cols="50"></textarea>
+    <br><br>
+
+    <!-- Status -->
+    <label for="status">Status:</label>
+    <select id="status" name="status" required>
+        <option value="PENDING" selected>Pending</option>
+        <option value="APPROVED">Approved</option>
+        <option value="REJECTED">Rejected</option>
+    </select>
+    <br><br>
+
+    <button type="submit">Submit Request</button>
+</form>
+</body>
+</html>

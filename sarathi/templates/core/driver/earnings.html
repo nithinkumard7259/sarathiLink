@@ -1,0 +1,534 @@
+{% extends "core/driver/base.html" %}
+
+{% block title %}My Earnings - Driver Panel{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 mb-0">
+                <i class="fas fa-dollar-sign me-2"></i>My Earnings
+            </h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'driver_dashboard' %}">Dashboard</a></li>
+                    <li class="breadcrumb-item active">Earnings</li>
+                </ol>
+            </nav>
+        </div>
+        <div>
+            <button class="btn btn-success" onclick="exportEarnings()">
+                <i class="fas fa-file-excel me-1"></i> Export Report
+            </button>
+            <button class="btn btn-primary" onclick="window.print()">
+                <i class="fas fa-print me-1"></i> Print
+            </button>
+        </div>
+    </div>
+
+    <!-- Date Filter -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">From Date</label>
+                    <input type="date" name="date_from" class="form-control" value="{{ date_from }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">To Date</label>
+                    <input type="date" name="date_to" class="form-control" value="{{ date_to }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Period</label>
+                    <select name="period" class="form-select" onchange="this.form.submit()">
+                        <option value="">Custom Range</option>
+                        <option value="today" {% if period == 'today' %}selected{% endif %}>Today</option>
+                        <option value="week" {% if period == 'week' %}selected{% endif %}>This Week</option>
+                        <option value="month" {% if period == 'month' %}selected{% endif %}>This Month</option>
+                        <option value="year" {% if period == 'year' %}selected{% endif %}>This Year</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">&nbsp;</label>
+                    <div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-chart-line me-1"></i> Apply Filter
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Earnings Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-primary bg-opacity-10">
+                    <i class="fas fa-dollar-sign text-primary"></i>
+                </div>
+                <h3 class="mb-0">${{ total_earnings|default:"0"|floatformat:2 }}</h3>
+                <small>Total Earnings</small>
+                <div class="mt-2">
+                    <small class="text-muted">All time</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-success bg-opacity-10">
+                    <i class="fas fa-chart-line text-success"></i>
+                </div>
+                <h3 class="mb-0">${{ filtered_earnings|default:"0"|floatformat:2 }}</h3>
+                <small>Filtered Period</small>
+                <div class="mt-2">
+                    <small class="text-muted">{{ date_from|default:"Start" }} to {{ date_to|default:"End" }}</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-info bg-opacity-10">
+                    <i class="fas fa-tachometer-alt text-info"></i>
+                </div>
+                <h3 class="mb-0">{{ avg_per_trip|default:"0"|floatformat:2 }}</h3>
+                <small>Average per Trip</small>
+                <div class="mt-2">
+                    <small class="text-muted">Per completed trip</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-warning bg-opacity-10">
+                    <i class="fas fa-calendar-alt text-warning"></i>
+                </div>
+                <h3 class="mb-0">{{ completed_trips|default:"0" }}</h3>
+                <small>Completed Trips</small>
+                <div class="mt-2">
+                    <small class="text-muted">In selected period</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Earnings Chart -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-line me-2"></i>Earnings Trend
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="earningsChart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>Earnings Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="distributionChart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Breakdown -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-calendar-week me-2"></i>Monthly Earnings Breakdown
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th>Total Trips</th>
+                            <th>Total Earnings</th>
+                            <th>Average per Trip</th>
+                            <th>Growth</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for month in monthly_earnings %}
+                        <tr>
+                            <td>
+                                <strong>{{ month.month|date:"F Y" }}</strong>
+                            </td>
+                            <td>
+                                <span class="badge bg-info">{{ month.trip_count }} trips</span>
+                            </td>
+                            <td>
+                                <strong class="text-success">${{ month.total|floatformat:2 }}</strong>
+                            </td>
+                            <td>
+                                ${{ month.average|floatformat:2 }}
+                            </td>
+                            <td>
+                                {% if month.growth > 0 %}
+                                    <span class="text-success">
+                                        <i class="fas fa-arrow-up"></i> +{{ month.growth }}%
+                                    </span>
+                                {% elif month.growth < 0 %}
+                                    <span class="text-danger">
+                                        <i class="fas fa-arrow-down"></i> {{ month.growth }}%
+                                    </span>
+                                {% else %}
+                                    <span class="text-muted">0%</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center">No earnings data available</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-active">
+                            <th>Total</th>
+                            <th>{{ total_trips_all|default:"0" }} trips</th>
+                            <th>${{ total_earnings|default:"0"|floatformat:2 }}</th>
+                            <th>${{ overall_avg|default:"0"|floatformat:2 }}</th>
+                            <th>-</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-list me-2"></i>Recent Transactions
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Booking ID</th>
+                            <th>Traveler</th>
+                            <th>Journey Date</th>
+                            <th>Pickup → Drop</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Payment Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in recent_transactions %}
+                        <tr>
+                            <td>
+                                <strong>#{{ transaction.id }}</strong>
+                            </td>
+                            <td>
+                                <i class="fas fa-user-circle me-1"></i>
+                                {{ transaction.traveler.user.get_full_name|default:transaction.traveler.user.username }}
+                            </td>
+                            <td>
+                                <i class="fas fa-calendar-alt me-1"></i>
+                                {{ transaction.journey_date|date:"Y-m-d" }}
+                            </td>
+                            <td>
+                                <small>
+                                    <i class="fas fa-map-marker-alt text-danger"></i> {{ transaction.pickup_location|truncatechars:20 }}<br>
+                                    <i class="fas fa-arrow-down mx-2 text-muted"></i><br>
+                                    <i class="fas fa-flag-checkered text-success"></i> {{ transaction.drop_location|truncatechars:20 }}
+                                </small>
+                            </td>
+                            <td>
+                                <strong class="text-success">${{ transaction.total_amount|floatformat:2 }}</strong>
+                            </td>
+                            <td>
+                                <span class="badge bg-success">
+                                    <i class="fas fa-check-circle me-1"></i> Completed
+                                </span>
+                            </td>
+                            <td>
+                                <small>{{ transaction.booked_at|date:"Y-m-d H:i" }}</small>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center">No transactions found</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            {% if recent_transactions.has_other_pages %}
+            <nav aria-label="Page navigation" class="mt-3">
+                <ul class="pagination justify-content-center">
+                    {% if recent_transactions.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ recent_transactions.previous_page_number }}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">
+                            <i class="fas fa-angle-left"></i> Previous
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <li class="page-item active">
+                        <span class="page-link">Page {{ recent_transactions.number }} of {{ recent_transactions.paginator.num_pages }}</span>
+                    </li>
+                    
+                    {% if recent_transactions.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ recent_transactions.next_page_number }}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">
+                            Next <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Performance Insights -->
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-trophy me-2"></i>Performance Insights
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="text-muted">Best Performing Month</label>
+                        <h4 class="text-success">
+                            {% if best_month %}
+                                {{ best_month.month|date:"F Y" }} - ${{ best_month.total|floatformat:2 }}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </h4>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted">Highest Earning Trip</label>
+                        <h4 class="text-info">
+                            {% if highest_trip %}
+                                ${{ highest_trip.total_amount|floatformat:2 }}
+                                <small class="text-muted">(#{{ highest_trip.id }})</small>
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </h4>
+                    </div>
+                    <div>
+                        <label class="text-muted">Projected Next Month Earnings</label>
+                        <h4 class="text-warning">
+                            {% if projected_earnings %}
+                                ${{ projected_earnings|floatformat:2 }}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-lightbulb me-2"></i>Tips to Increase Earnings
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <ul class="mb-0">
+                        <li class="mb-2">✓ Maintain a high rating to get more booking requests</li>
+                        <li class="mb-2">✓ Be available during peak hours (morning and evening)</li>
+                        <li class="mb-2">✓ Provide excellent customer service for positive reviews</li>
+                        <li class="mb-2">✓ Keep your vehicle clean and well-maintained</li>
+                        <li class="mb-2">✓ Accept more trips to increase your earnings</li>
+                        <li>✓ Communicate clearly with travelers about pickup/drop locations</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .stats-card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        transition: transform 0.3s;
+    }
+    .stats-card:hover {
+        transform: translateY(-5px);
+    }
+    .stats-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 15px;
+        font-size: 24px;
+    }
+    .bg-opacity-10 {
+        background-color: rgba(0, 123, 255, 0.1);
+    }
+    .table tfoot {
+        font-weight: bold;
+        background-color: #f8f9fa;
+    }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Earnings Trend Chart
+    const earningsCtx = document.getElementById('earningsChart').getContext('2d');
+    const earningsChart = new Chart(earningsCtx, {
+        type: 'line',
+        data: {
+            labels: [{% for month in monthly_earnings %}'{{ month.month|date:"M Y" }}',{% endfor %}],
+            datasets: [{
+                label: 'Monthly Earnings ($)',
+                data: [{% for month in monthly_earnings %}{{ month.total }},{% endfor %}],
+                backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                borderColor: 'rgba(40, 167, 69, 1)',
+                borderWidth: 2,
+                tension: 0.4,
+                fill: true,
+                pointBackgroundColor: 'rgba(40, 167, 69, 1)',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                pointHoverRadius: 7
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    position: 'top',
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return 'Earnings: $' + context.parsed.y.toFixed(2);
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Amount ($)'
+                    },
+                    ticks: {
+                        callback: function(value) {
+                            return '$' + value;
+                        }
+                    }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Month'
+                    }
+                }
+            }
+        }
+    });
+
+    // Distribution Chart
+    const distributionCtx = document.getElementById('distributionChart').getContext('2d');
+    const distributionChart = new Chart(distributionCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['January', 'February', 'March', 'April', 'May', 'June'],
+            datasets: [{
+                data: [{% for month in monthly_earnings %}{{ month.total }},{% endfor %}],
+                backgroundColor: [
+                    'rgba(255, 99, 132, 0.7)',
+                    'rgba(54, 162, 235, 0.7)',
+                    'rgba(255, 206, 86, 0.7)',
+                    'rgba(75, 192, 192, 0.7)',
+                    'rgba(153, 102, 255, 0.7)',
+                    'rgba(255, 159, 64, 0.7)'
+                ],
+                borderColor: [
+                    'rgba(255, 99, 132, 1)',
+                    'rgba(54, 162, 235, 1)',
+                    'rgba(255, 206, 86, 1)',
+                    'rgba(75, 192, 192, 1)',
+                    'rgba(153, 102, 255, 1)',
+                    'rgba(255, 159, 64, 1)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.label + ': $' + context.parsed.toFixed(2);
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Export Earnings to CSV
+    function exportEarnings() {
+        const table = document.querySelector('.table');
+        if (!table) {
+            alert('No data to export');
+            return;
+        }
+        
+        let csv = [];
+        const rows = table.querySelectorAll('tr');
+        
+        for (let i = 0; i < rows.length; i++) {
+            const row = [], cols = rows[i].querySelectorAll('td, th');
+            for (let j = 0; j < cols.length; j++) {
+                let text = cols[j].innerText.replace(/"/g, '""');
+                row.push('"' + text + '"');
+            }
+            csv.push(row.join(','));
+        }
+        
+        const csvFile = new Blob([csv.join('\n')], {type: 'text/csv'});
+        const downloadLink = document.createElement('a');
+        const date = new Date().toISOString().slice(0, 19);
+        downloadLink.download = `earnings_report_${date}.csv`;
+        downloadLink.href = window.URL.createObjectURL(csvFile);
+        downloadLink.click();
+    }
+</script>
+{% endblock %}

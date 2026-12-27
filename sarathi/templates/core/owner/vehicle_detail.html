@@ -1,0 +1,228 @@
+{% extends "core/owner/base.html" %}
+
+{% block title %}Vehicle Details - Owner Panel{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 mb-0">
+                <i class="fas fa-car me-2"></i>{{ vehicle.vehicle_number }}
+            </h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'owner_dashboard' %}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'owner_my_vehicles' %}">My Vehicles</a></li>
+                    <li class="breadcrumb-item active">{{ vehicle.vehicle_number }}</li>
+                </ol>
+            </nav>
+        </div>
+        <div>
+            <a href="{% url 'owner_edit_vehicle' vehicle.id %}" class="btn btn-warning">
+                <i class="fas fa-edit me-1"></i> Edit Vehicle
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Vehicle Information -->
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>Vehicle Information</h6>
+                </div>
+                <div class="card-body">
+                    <p><strong>Vehicle Number:</strong> {{ vehicle.vehicle_number }}</p>
+                    <p><strong>Registration:</strong> {{ vehicle.registration_number }}</p>
+                    <p><strong>Brand & Model:</strong> {{ vehicle.brand }} {{ vehicle.model }}</p>
+                    <p><strong>Type:</strong> {{ vehicle.get_vehicle_type_display }}</p>
+                    <p><strong>Seating Capacity:</strong> {{ vehicle.seating_capacity }} seats</p>
+                    <p><strong>Insurance:</strong> {{ vehicle.insurance_valid_till }}</p>
+                    <p><strong>Status:</strong> 
+                        {% if vehicle.available %}
+                            <span class="badge bg-success">Available</span>
+                        {% else %}
+                            <span class="badge bg-danger">Unavailable</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Current Driver -->
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h6 class="mb-0"><i class="fas fa-user-tie me-2"></i>Current Driver</h6>
+                </div>
+                <div class="card-body">
+                    {% if current_driver %}
+                        <p><strong>Name:</strong> {{ current_driver.user.get_full_name }}</p>
+                        <p><strong>Phone:</strong> {{ current_driver.phone }}</p>
+                        <p><strong>License:</strong> {{ current_driver.license_number }}</p>
+                        <p><strong>Experience:</strong> {{ current_driver.experience_years }} years</p>
+                        {% with assignment=vehicle.drivervehicle_set.filter.active.first %}
+                            <p><strong>Assigned Since:</strong> {{ assignment.assigned_date|date:"F d, Y" }}</p>
+                            <form method="post" action="{% url 'owner_remove_driver' assignment.id %}" 
+                                  onsubmit="return confirm('Remove this driver from vehicle?')">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger btn-sm">
+                                    <i class="fas fa-user-minus me-1"></i> Remove Driver
+                                </button>
+                            </form>
+                        {% endwith %}
+                    {% else %}
+                        <p class="text-muted">No driver assigned to this vehicle.</p>
+                        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#assignDriverModal">
+                            <i class="fas fa-user-plus me-1"></i> Assign Driver
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0"><i class="fas fa-chart-line me-2"></i>Quick Stats</h6>
+                </div>
+                <div class="card-body">
+                    <p><strong>Total Bookings:</strong> {{ vehicle.booking_set.count }}</p>
+                    <p><strong>Completed Trips:</strong> {{ vehicle.booking_set.filter.status.COMPLETED.count }}</p>
+                    <p><strong>Total Revenue:</strong> ${{ vehicle.booking_set.filter.status.COMPLETED.aggregate.total|default:"0" }}</p>
+                    <p><strong>Rating:</strong> 
+                        {% with avg_rating=vehicle.review_set.aggregate.avg %}
+                            {% if avg_rating %}
+                                {{ avg_rating|floatformat:1 }} / 5.0
+                            {% else %}
+                                No ratings yet
+                            {% endif %}
+                        {% endwith %}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Driver Assignment History -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <h6 class="mb-0"><i class="fas fa-history me-2"></i>Driver Assignment History</h6>
+        </div>
+        <div class="card-body">
+            {% if assignment_history %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Driver Name</th>
+                                <th>Assigned Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for assignment in assignment_history %}
+                            <tr>
+                                <td>{{ assignment.driver.user.get_full_name }}</a></a>
+                                <td>{{ assignment.assigned_date|date:"Y-m-d" }}</a></a>
+                                <td>
+                                    {% if assignment.active %}
+                                        <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Inactive</span>
+                                    {% endif %}
+                                </a>
+                            </a>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted text-center">No driver assignment history.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Recent Bookings -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <h6 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>Recent Bookings</h6>
+        </div>
+        <div class="card-body">
+            {% if bookings %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Booking ID</th>
+                                <th>Traveler</th>
+                                <th>Pickup Location</th>
+                                <th>Drop Location</th>
+                                <th>Journey Date</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for booking in bookings %}
+                            <tr>
+                                <td>#{{ booking.id }}</a></a>
+                                <td>{{ booking.traveler.user.get_full_name }}</a></a>
+                                <td>{{ booking.pickup_location|truncatechars:30 }}</a></a>
+                                <td>{{ booking.drop_location|truncatechars:30 }}</a></a>
+                                <td>{{ booking.journey_date }}</a></a>
+                                <td>${{ booking.total_amount }}</a></a>
+                                <td>
+                                    <span class="badge bg-{% if booking.status == 'CONFIRMED' %}success{% elif booking.status == 'COMPLETED' %}info{% elif booking.status == 'CANCELLED' %}danger{% else %}warning{% endif %}">
+                                        {{ booking.status }}
+                                    </span>
+                                </a>
+                            </a>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted text-center">No bookings for this vehicle.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Assign Driver Modal -->
+<div class="modal fade" id="assignDriverModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Assign Driver to {{ vehicle.vehicle_number }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'owner_assign_driver' vehicle.id %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Select Driver</label>
+                        <select name="driver_id" class="form-select" required>
+                            <option value="">Choose a driver...</option>
+                            {% for driver in available_drivers %}
+                                <option value="{{ driver.id }}">
+                                    {{ driver.user.get_full_name }} - {{ driver.license_number }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Only drivers who are available and not assigned to other vehicles will be shown.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Assign Driver</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

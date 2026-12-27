@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+<body>
+    <form method="post">
+    {% csrf_token %}
+    
+    <!-- Traveler -->
+    <label for="traveler">Traveler:</label>
+    <select id="traveler" name="traveler" required>
+        <!-- Example options; in Django you’d loop through Traveler objects -->
+        <option value="1">Traveler 1</option>
+        <option value="2">Traveler 2</option>
+        <option value="3">Traveler 3</option>
+    </select>
+    <br><br>
+
+    <!-- Vehicle -->
+    <label for="vehicle">Vehicle:</label>
+    <select id="vehicle" name="vehicle" required>
+        <!-- Example options; in Django you’d loop through Vehicle objects -->
+        <option value="1">KA01AB1234 - Toyota</option>
+        <option value="2">KA02CD5678 - Mahindra</option>
+        <option value="3">KA03EF9012 - Tata</option>
+    </select>
+    <br><br>
+
+    <!-- Driver -->
+    <label for="driver">Driver:</label>
+    <select id="driver" name="driver" required>
+        <!-- Example options; in Django you’d loop through Driver objects -->
+        <option value="1">Driver 1</option>
+        <option value="2">Driver 2</option>
+        <option value="3">Driver 3</option>
+    </select>
+    <br><br>
+
+    <!-- Pickup Location -->
+    <label for="pickup_location">Pickup Location:</label>
+    <input type="text" id="pickup_location" name="pickup_location" maxlength="255" required>
+    <br><br>
+
+    <!-- Drop Location -->
+    <label for="drop_location">Drop Location:</label>
+    <input type="text" id="drop_location" name="drop_location" maxlength="255" required>
+    <br><br>
+
+    <!-- Journey Date -->
+    <label for="journey_date">Journey Date:</label>
+    <input type="date" id="journey_date" name="journey_date" required>
+    <br><br>
+
+    <!-- Passengers -->
+    <label for="passengers">Passengers:</label>
+    <input type="number" id="passengers" name="passengers" min="1" required>
+    <br><br>
+
+    <!-- Total Amount -->
+    <label for="total_amount">Total Amount:</label>
+    <input type="number" id="total_amount" name="total_amount" step="0.01" min="0" required>
+    <br><br>
+
+    <!-- Status -->
+    <label for="status">Status:</label>
+    <select id="status" name="status" required>
+        <option value="PENDING" selected>Pending</option>
+        <option value="CONFIRMED">Confirmed</option>
+        <option value="COMPLETED">Completed</option>
+        <option value="CANCELLED">Cancelled</option>
+    </select>
+    <br><br>
+
+    <button type="submit">Book Now</button>
+</form>
+</body>
+{% block css %}{% endblock %}

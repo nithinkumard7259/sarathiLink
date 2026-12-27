@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SARATHI LINKS - Complete Transport Solution</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 1%, transparent 1%);
+            background-size: 50px 50px;
+            animation: moveDots 20s linear infinite;
+        }
+
+        @keyframes moveDots {
+            0% {
+                transform: translate(0, 0);
+            }
+            100% {
+                transform: translate(50px, 50px);
+            }
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .logo-icon {
+            font-size: 80px;
+            color: #ffd700;
+            text-shadow: 2px 2px 10px rgba(0,0,0,0.3);
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+
+        .brand-name {
+            font-size: 4rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+        }
+
+        .tagline {
+            font-size: 1.2rem;
+            opacity: 0.95;
+        }
+
+        /* Portal Cards */
+        .portal-card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .portal-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+
+        .portal-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .portal-card:hover::before {
+            left: 100%;
+        }
+
+        .portal-icon {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 35px;
+        }
+
+        .portal-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .portal-description {
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+
+        .btn-portal {
+            padding: 10px 30px;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        /* Features Section */
+        .features-section {
+            padding: 80px 0;
+            background: #f8f9fa;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 50px;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .feature-card {
+            text-align: center;
+            padding: 30px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transition: all 0.3s;
+            height: 100%;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+        }
+
+        .feature-icon {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 30px;
+        }
+
+        .feature-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        /* Stats Section */
+        .stats-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 60px 0;
+            color: white;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        /* CTA Section */
+        .cta-section {
+            padding: 80px 0;
+            background: #2c3e50;
+            color: white;
+        }
+
+        /* Footer */
+        .footer {
+            background: #1a1a2e;
+            color: #888;
+            padding: 40px 0 20px;
+        }
+
+        .footer a {
+            color: #888;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .footer a:hover {
+            color: #667eea;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .brand-name {
+                font-size: 2.5rem;
+            }
+            .portal-card {
+                margin-bottom: 20px;
+            }
+            .stat-number {
+                font-size: 2rem;
+            }
+        }
+
+        /* Animated Background */
+        .animated-bg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .animated-bg span {
+            position: absolute;
+            bottom: -50px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: floatUp 8s infinite;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Hero Section -->
+    <div class="hero">
+        <div class="animated-bg">
+            <span style="width: 20px; height: 20px; left: 10%; animation-duration: 6s;"></span>
+            <span style="width: 30px; height: 30px; left: 20%; animation-duration: 8s; animation-delay: 1s;"></span>
+            <span style="width: 15px; height: 15px; left: 35%; animation-duration: 5s; animation-delay: 2s;"></span>
+            <span style="width: 40px; height: 40px; left: 50%; animation-duration: 10s; animation-delay: 0.5s;"></span>
+            <span style="width: 25px; height: 25px; left: 65%; animation-duration: 7s; animation-delay: 3s;"></span>
+            <span style="width: 35px; height: 35px; left: 80%; animation-duration: 9s; animation-delay: 1.5s;"></span>
+            <span style="width: 18px; height: 18px; left: 90%; animation-duration: 6.5s; animation-delay: 2.5s;"></span>
+        </div>
+        
+        <div class="container hero-content">
+            <div class="row min-vh-100 align-items-center">
+                <div class="col-lg-8 mx-auto text-center text-white">
+                    <i class="fas fa-truck-ramp-box logo-icon mb-4"></i>
+                    <h1 class="brand-name">SARATHI LINKS</h1>
+                    <p class="tagline mb-4">Your Complete Transport Management Solution</p>
+                    <p class="mb-5">Connect. Ride. Earn. - A seamless platform connecting travelers, drivers, and vehicle owners</p>
+                    <div class="scroll-down">
+                        <i class="fas fa-chevron-down fa-2x animate__animated animate__bounce"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Portal Selection Section -->
+    <div class="container py-5">
+        <div class="row">
+            <div class="col-12 text-center mb-5">
+                <h2 class="section-title">Choose Your Portal</h2>
+                <p class="text-muted">Select the portal that matches your role to get started</p>
+            </div>
+        </div>
+        <div class="row">
+            <!-- Admin Portal -->
+            <div class="col-md-4">
+                <div class="portal-card" onclick="location.href='{% url 'admin_login' %}'">
+                    <div class="portal-icon" style="background: linear-gradient(135deg, #ff6b6b, #c92a2a);">
+                        <i class="fas fa-user-shield text-white"></i>
+                    </div>
+                    <h3 class="portal-title">Admin Portal</h3>
+                    <p class="portal-description">Manage users, vehicles, bookings, and system analytics from a central dashboard.</p>
+                    <a href="{% url 'admin_login' %}" class="btn btn-danger btn-portal">Login as Admin</a>
+                </div>
+            </div>
+
+            <!-- Owner Portal -->
+            <div class="col-md-4">
+                <div class="portal-card" onclick="location.href='{% url 'owner_login' %}'">
+                    <div class="portal-icon" style="background: linear-gradient(135deg, #20c997, #0d6efd);">
+                        <i class="fas fa-building text-white"></i>
+                    </div>
+                    <h3 class="portal-title">Vehicle Owner Portal</h3>
+                    <p class="portal-description">List your vehicles, hire drivers, track earnings, and manage your fleet.</p>
+                    <a href="{% url 'owner_login' %}" class="btn btn-primary btn-portal">Login as Owner</a>
+                </div>
+            </div>
+
+            <!-- Driver Portal -->
+            <div class="col-md-4">
+                <div class="portal-card" onclick="location.href='{% url 'driver_login' %}'">
+                    <div class="portal-icon" style="background: linear-gradient(135deg, #f59f00, #f76707);">
+                        <i class="fas fa-truck text-white"></i>
+                    </div>
+                    <h3 class="portal-title">Driver Portal</h3>
+                    <p class="portal-description">Accept ride requests, manage trips, track earnings, and grow your career.</p>
+                    <a href="{% url 'driver_login' %}" class="btn btn-warning btn-portal">Login as Driver</a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sign Up Links -->
+        <div class="row mt-4">
+            <div class="col-12 text-center">
+                <p class="text-muted">
+                    Don't have an account? 
+                    <a href="{% url 'owner_signup' %}" class="text-primary">Register as Owner</a> | 
+                    <a href="{% url 'driver_signup' %}" class="text-success">Register as Driver</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features Section -->
+    <div class="features-section">
+        <div class="container">
+            <h2 class="section-title">Why Choose SARATHI LINKS?</h2>
+            <div class="row">
+                <div class="col-md-4 mb-4">
+                    <div class="feature-card">
+                        <div class="feature-icon" style="background: linear-gradient(135deg, #667eea20, #764ba220);">
+                            <i class="fas fa-shield-alt fa-2x" style="color: #667eea;"></i>
+                        </div>
+                        <h4 class="feature-title">Safe & Secure</h4>
+                        <p>Verified drivers and vehicles with insurance tracking for complete peace of mind.</p>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="feature-card">
+                        <div class="feature-icon" style="background: linear-gradient(135deg, #20c99720, #0d6efd20);">
+                            <i class="fas fa-chart-line fa-2x" style="color: #20c997;"></i>
+                        </div>
+                        <h4 class="feature-title">Easy Earnings</h4>
+                        <p>Drivers and owners can track earnings, request payments, and manage finances seamlessly.</p>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="feature-card">
+                        <div class="feature-icon" style="background: linear-gradient(135deg, #f59f0020, #f7670720);">
+                            <i class="fas fa-mobile-alt fa-2x" style="color: #f59f00;"></i>
+                        </div>
+                        <h4 class="feature-title">24/7 Support</h4>
+                        <p>Dedicated customer support available round the clock for all your queries.</p>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="feature-card">
+                        <div class="feature-icon" style="background: linear-gradient(135deg, #dc354520, #fd7e1420);">
+                            <i class="fas fa-car fa-2x" style="color: #dc3545;"></i>
+                        </div>
+                        <h4 class="feature-title">Wide Vehicle Selection</h4>
+                        <p>From cars to buses, choose from a wide range of vehicles for every need.</p>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="feature-card">
+                        <div class="feature-icon" style="background: linear-gradient(135deg, #6f42c120, #d6338420);">
+                            <i class="fas fa-rupee-sign fa-2x" style="color: #6f42c1;"></i>
+                        </div>
+                        <h4 class="feature-title">Best Pricing</h4>
+                        <p>Competitive pricing with transparent fare calculation for all trips.</p>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="feature-card">
+                        <div class="feature-icon" style="background: linear-gradient(135deg, #19875420, #0dcaf020);">
+                            <i class="fas fa-headset fa-2x" style="color: #198754;"></i>
+                        </div>
+                        <h4 class="feature-title">Real-time Tracking</h4>
+                        <p>Track your rides in real-time with live location updates.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Section -->
+    <div class="stats-section">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-3 col-sm-6 mb-4">
+                    <div class="stat-item">
+                        <div class="stat-number">5000+</div>
+                        <div class="stat-label">Happy Travelers</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 mb-4">
+                    <div class="stat-item">
+                        <div class="stat-number">1000+</div>
+                        <div class="stat-label">Active Drivers</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 mb-4">
+                    <div class="stat-item">
+                        <div class="stat-number">500+</div>
+                        <div class="stat-label">Vehicle Owners</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 mb-4">
+                    <div class="stat-item">
+                        <div class="stat-number">50K+</div>
+                        <div class="stat-label">Trips Completed</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CTA Section -->
+    <div class="cta-section">
+        <div class="container text-center">
+            <h2 class="mb-4">Ready to Get Started?</h2>
+            <p class="mb-4">Join thousands of users who trust SARATHI LINKS for their transport needs</p>
+            <div class="d-flex justify-content-center gap-3 flex-wrap">
+                <a href="{% url 'owner_signup' %}" class="btn btn-lg btn-outline-light">
+                    <i class="fas fa-building me-2"></i>Register as Owner
+                </a>
+                <a href="{% url 'driver_signup' %}" class="btn btn-lg btn-outline-light">
+                    <i class="fas fa-truck me-2"></i>Register as Driver
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4 mb-4">
+                    <h5><i class="fas fa-truck-ramp-box me-2"></i>SARATHI LINKS</h5>
+                    <p>Your trusted partner for seamless transportation solutions. Connecting travelers, drivers, and vehicle owners on a single platform.</p>
+                    <div class="mt-3">
+                        <a href="#" class="me-3"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="me-3"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="me-3"><i class="fab fa-instagram"></i></a>
+                        <a href="#" class="me-3"><i class="fab fa-linkedin-in"></i></a>
+                    </div>
+                </div>
+                <div class="col-md-2 mb-4">
+                    <h6>Quick Links</h6>
+                    <ul class="list-unstyled">
+                        <li><a href="#">About Us</a></li>
+                        <li><a href="#">Contact Us</a></li>
+                        <li><a href="#">Privacy Policy</a></li>
+                        <li><a href="#">Terms & Conditions</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-3 mb-4">
+                    <h6>Our Services</h6>
+                    <ul class="list-unstyled">
+                        <li><a href="#">Ride Booking</a></li>
+                        <li><a href="#">Fleet Management</a></li>
+                        <li><a href="#">Driver Hiring</a></li>
+                        <li><a href="#">Vehicle Rental</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-3 mb-4">
+                    <h6>Contact Info</h6>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-phone me-2"></i> +91 98765 43210</li>
+                        <li><i class="fas fa-envelope me-2"></i> support@sarathilinks.com</li>
+                        <li><i class="fas fa-map-marker-alt me-2"></i> Bangalore, India</li>
+                    </ul>
+                </div>
+            </div>
+            <hr class="mt-3">
+            <div class="text-center">
+                <p class="mb-0">&copy; 2024 SARATHI LINKS. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Animated floating elements
+        const animatedBg = document.querySelector('.animated-bg');
+        for (let i = 0; i < 20; i++) {
+            const span = document.createElement('span');
+            const size = Math.random() * 40 + 10;
+            span.style.width = size + 'px';
+            span.style.height = size + 'px';
+            span.style.left = Math.random() * 100 + '%';
+            span.style.animationDuration = Math.random() * 10 + 5 + 's';
+            span.style.animationDelay = Math.random() * 5 + 's';
+            animatedBg.appendChild(span);
+        }
+        
+        // Smooth scroll
+        document.querySelector('.scroll-down')?.addEventListener('click', function() {
+            window.scrollTo({
+                top: window.innerHeight,
+                behavior: 'smooth'
+            });
+        });
+        
+        // Portal card click animation
+        document.querySelectorAll('.portal-card').forEach(card => {
+            card.addEventListener('click', function(e) {
+                if (e.target.tagName !== 'A') {
+                    const link = this.querySelector('a');
+                    if (link) window.location.href = link.href;
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,262 @@
+{% extends "core/owner/base.html" %}
+
+{% block title %}Owner Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Welcome Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient-primary text-white">
+                <div class="card-body">
+                    <h4>Welcome back, {{ owner.user.get_full_name|default:owner.user.username }}!</h4>
+                    <p class="mb-0">Manage your fleet, track earnings, and find drivers</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row">
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-primary bg-opacity-10">
+                    <i class="fas fa-car text-primary"></i>
+                </div>
+                <h3>{{ total_vehicles }}</h3>
+                <small>Total Vehicles</small>
+                <div class="mt-2">
+                    <small class="text-success">{{ available_vehicles }} available</small> | 
+                    <small class="text-danger">{{ unavailable_vehicles }} unavailable</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-success bg-opacity-10">
+                    <i class="fas fa-calendar-check text-success"></i>
+                </div>
+                <h3>{{ total_bookings }}</h3>
+                <small>Total Bookings</small>
+                <div class="mt-2">
+                    <small class="text-info">{{ completed_bookings }} completed</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-warning bg-opacity-10">
+                    <i class="fas fa-dollar-sign text-warning"></i>
+                </div>
+                <h3>${{ total_revenue|floatformat:2 }}</h3>
+                <small>Total Revenue</small>
+                <div class="mt-2">
+                    <small>From completed trips</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-info bg-opacity-10">
+                    <i class="fas fa-clock text-info"></i>
+                </div>
+                <h3>{{ pending_bookings }}</h3>
+                <small>Pending Bookings</small>
+                <div class="mt-2">
+                    <small>Awaiting confirmation</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Driver Hire Requests -->
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-user-tie me-2"></i>Pending Driver Hire Requests</h5>
+                </div>
+                <div class="card-body">
+                    {% if hire_requests %}
+                        <div class="list-group">
+                            {% for request in hire_requests %}
+                                <div class="list-group-item">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <strong>{{ request.driver.user.get_full_name }}</strong>
+                                            <br>
+                                            <small class="text-muted">
+                                                <i class="fas fa-id-card"></i> License: {{ request.driver.license_number }}
+                                            </small>
+                                            <br>
+                                            <small class="text-muted">
+                                                <i class="fas fa-star"></i> Experience: {{ request.driver.experience_years }} years
+                                            </small>
+                                            {% if request.message %}
+                                                <p class="mt-2 mb-0 small">
+                                                    <i class="fas fa-quote-left"></i> {{ request.message|truncatechars:60 }}
+                                                </p>
+                                            {% endif %}
+                                        </div>
+                                        <div class="btn-group">
+                                            <form method="post" action="{% url 'owner_update_hire_request' request.id %}">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="action" value="approve">
+                                                <button type="submit" class="btn btn-sm btn-success">
+                                                    <i class="fas fa-check"></i> Approve
+                                                </button>
+                                            </form>
+                                            <form method="post" action="{% url 'owner_update_hire_request' request.id %}">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="action" value="reject">
+                                                <button type="submit" class="btn btn-sm btn-danger">
+                                                    <i class="fas fa-times"></i> Reject
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <a href="{% url 'owner_hire_requests' %}" class="btn btn-link mt-2">View all requests →</a>
+                    {% else %}
+                        <p class="text-muted text-center">No pending driver hire requests.</p>
+                        <div class="text-center">
+                            <a href="{% url 'owner_search_drivers' %}" class="btn btn-primary btn-sm">
+                                <i class="fas fa-search"></i> Find Drivers
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Bookings -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-calendar-alt me-2"></i>Recent Bookings</h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_bookings %}
+                        <div class="list-group">
+                            {% for booking in recent_bookings %}
+                                <div class="list-group-item">
+                                    <div class="d-flex justify-content-between">
+                                        <div>
+                                            <strong>#{{ booking.id }}</strong> - {{ booking.traveler.user.get_full_name }}
+                                            <br>
+                                            <small>
+                                                <i class="fas fa-car"></i> {{ booking.vehicle.vehicle_number }}
+                                                <br>
+                                                <i class="fas fa-map-marker-alt"></i> {{ booking.pickup_location|truncatechars:20 }} → {{ booking.drop_location|truncatechars:20 }}
+                                            </small>
+                                        </div>
+                                        <div class="text-end">
+                                            <span class="badge bg-{% if booking.status == 'CONFIRMED' %}success{% elif booking.status == 'COMPLETED' %}info{% elif booking.status == 'CANCELLED' %}danger{% else %}warning{% endif %}">
+                                                {{ booking.status }}
+                                            </span>
+                                            <br>
+                                            <small>${{ booking.total_amount }}</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <a href="{% url 'owner_bookings' %}" class="btn btn-link mt-2">View all bookings →</a>
+                    {% else %}
+                        <p class="text-muted text-center">No bookings yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Popular Vehicles -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-bar me-2"></i>Top Performing Vehicles</h5>
+                </div>
+                <div class="card-body">
+                    {% if popular_vehicles %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Vehicle Number</th>
+                                        <th>Model</th>
+                                        <th>Type</th>
+                                        <th>Total Bookings</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for vehicle in popular_vehicles %}
+                                    <tr>
+                                        <td><strong>{{ vehicle.vehicle_number }}</strong></td>
+                                        <td>{{ vehicle.brand }} {{ vehicle.model }}</a> </a>
+                                        <td>{{ vehicle.get_vehicle_type_display }}</a> </a>
+                                        <td>{{ vehicle.booking_count }} bookings</a> </a>
+                                        <td>
+                                            {% if vehicle.available %}
+                                                <span class="badge bg-success">Available</span>
+                                            {% else %}
+                                                <span class="badge bg-danger">Unavailable</span>
+                                            {% endif %}
+                                        </a>
+                                    </a>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center">Add vehicles to see performance metrics.</p>
+                        <div class="text-center">
+                            <a href="{% url 'owner_add_vehicle' %}" class="btn btn-primary btn-sm">
+                                <i class="fas fa-plus"></i> Add Your First Vehicle
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <a href="{% url 'owner_add_vehicle' %}" class="btn btn-outline-primary btn-block w-100 mb-2">
+                                <i class="fas fa-plus-circle"></i><br> Add Vehicle
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{% url 'owner_search_drivers' %}" class="btn btn-outline-success btn-block w-100 mb-2">
+                                <i class="fas fa-search"></i><br> Find Drivers
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{% url 'owner_my_vehicles' %}" class="btn btn-outline-info btn-block w-100 mb-2">
+                                <i class="fas fa-car"></i><br> Manage Vehicles
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{% url 'owner_earnings' %}" class="btn btn-outline-warning btn-block w-100 mb-2">
+                                <i class="fas fa-chart-line"></i><br> View Earnings
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

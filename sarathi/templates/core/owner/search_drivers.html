@@ -1,0 +1,382 @@
+{% extends "core/owner/base.html" %}
+
+{% block title %}Find Drivers - Owner Panel{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 mb-0">
+                <i class="fas fa-search me-2"></i>Find Drivers
+            </h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'owner_dashboard' %}">Dashboard</a></li>
+                    <li class="breadcrumb-item active">Find Drivers</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Search Form -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3" id="searchForm">
+                <div class="col-md-8 position-relative">
+                    <label class="form-label">Search Drivers</label>
+                    <div class="input-group">
+                        <input type="text" name="search" id="searchInput" class="form-control" 
+                               placeholder="Search by name, license number, or phone..." 
+                               value="{{ search_query }}" autocomplete="off">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search me-1"></i> Search
+                        </button>
+                        {% if search_query %}
+                            <a href="{% url 'owner_search_drivers' %}" class="btn btn-secondary">
+                                <i class="fas fa-times me-1"></i> Clear
+                            </a>
+                        {% endif %}
+                    </div>
+                    <div id="searchSuggestions" class="dropdown-menu w-100" style="display: none; max-height: 300px; overflow-y: auto;">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Filter by Experience</label>
+                    <select name="experience" class="form-select" id="experienceFilter">
+                        <option value="">All Experience Levels</option>
+                        <option value="0-2" {% if experience_filter == '0-2' %}selected{% endif %}>0-2 years</option>
+                        <option value="3-5" {% if experience_filter == '3-5' %}selected{% endif %}>3-5 years</option>
+                        <option value="6-10" {% if experience_filter == '6-10' %}selected{% endif %}>6-10 years</option>
+                        <option value="10+" {% if experience_filter == '10+' %}selected{% endif %}>10+ years</option>
+                    </select>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Search Results Summary -->
+    {% if search_query %}
+    <div class="alert alert-info">
+        <i class="fas fa-search me-2"></i>
+        Found <strong>{{ drivers|length }}</strong> driver(s) matching "<strong>{{ search_query }}</strong>"
+    </div>
+    {% endif %}
+
+    <!-- Drivers List -->
+    <div class="row" id="driversList">
+        {% if drivers %}
+            {% for driver in drivers %}
+                <div class="col-md-6 col-lg-4 mb-4 driver-card" data-driver-id="{{ driver.id }}">
+                    <div class="card h-100">
+                        <div class="card-header bg-info text-white">
+                            <h6 class="mb-0">
+                                <i class="fas fa-user-tie me-2"></i>
+                                {{ driver.user.get_full_name|default:driver.user.username }}
+                                <span class="badge bg-success float-end">
+                                    <i class="fas fa-check-circle me-1"></i>Available
+                                </span>
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <p><strong><i class="fas fa-id-card me-2"></i>License:</strong> {{ driver.license_number }}</p>
+                            <p><strong><i class="fas fa-phone me-2"></i>Phone:</strong> {{ driver.phone }}</p>
+                            <p><strong><i class="fas fa-star me-2"></i>Experience:</strong> 
+                                <span class="badge bg-warning">{{ driver.experience_years }} years</span>
+                            </p>
+                            <p><strong><i class="fas fa-map-marker-alt me-2"></i>Address:</strong> {{ driver.address|truncatechars:50 }}</p>
+                            <p><strong><i class="fas fa-chart-line me-2"></i>Rating:</strong> 
+                                {% with avg_rating=driver.review_set.all|length %}
+                                    {% if driver.review_set.all %}
+                                        {% with rating_sum=driver.review_set.all|dictsort:"rating" %}
+                                            {% with total_rating=0 %}
+                                                {% for review in driver.review_set.all %}
+                                                    {% with total_rating=total_rating|add:review.rating %}
+                                                    {% endwith %}
+                                                {% endfor %}
+                                            {% endwith %}
+                                        {% endwith %}
+                                        <div class="text-warning">
+                                            {% for i in "12345"|make_list %}
+                                                {% with loop_counter=forloop.counter %}
+                                                    {% if loop_counter <= driver.review_set.all|dictsort:"rating"|first|default:0 %}
+                                                        <i class="fas fa-star"></i>
+                                                    {% elif loop_counter <= driver.review_set.all|dictsort:"rating"|first|default:0|add:0.5 %}
+                                                        <i class="fas fa-star-half-alt"></i>
+                                                    {% else %}
+                                                        <i class="far fa-star"></i>
+                                                    {% endif %}
+                                                {% endwith %}
+                                            {% endfor %}
+                                            <small class="text-muted">({{ driver.review_set.count }} reviews)</small>
+                                        </div>
+                                    {% else %}
+                                        <span class="text-muted">No ratings yet</span>
+                                    {% endif %}
+                                {% endwith %}
+                            </p>
+                            <p><strong><i class="fas fa-truck me-2"></i>Status:</strong>
+                                {% if driver.available %}
+                                    <span class="badge bg-success">Ready for hire</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Currently unavailable</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="card-footer">
+                            <button type="button" class="btn btn-primary w-100" 
+                                    data-bs-toggle="modal" data-bs-target="#hireDriverModal{{ driver.id }}"
+                                    {% if not driver.available %}disabled{% endif %}>
+                                <i class="fas fa-handshake me-1"></i> 
+                                {% if driver.available %}Send Hire Request{% else %}Driver Unavailable{% endif %}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hire Driver Modal -->
+                <div class="modal fade" id="hireDriverModal{{ driver.id }}" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-handshake me-2"></i>
+                                    Hire Driver: {{ driver.user.get_full_name|default:driver.user.username }}
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <form method="post" action="{% url 'owner_hire_driver' driver.id %}" id="hireForm{{ driver.id }}">
+                                {% csrf_token %}
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">Message to Driver</label>
+                                        <textarea name="message" class="form-control" rows="4" 
+                                                  placeholder="Why do you want to hire this driver? Any special requirements?"
+                                                  id="message_{{ driver.id }}"></textarea>
+                                        <small class="text-muted">Optional, but recommended for better communication</small>
+                                    </div>
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        <strong>Driver Details:</strong><br>
+                                        <div class="row mt-2">
+                                            <div class="col-6">
+                                                <small>📋 License: {{ driver.license_number }}</small><br>
+                                                <small>⭐ Experience: {{ driver.experience_years }} years</small>
+                                            </div>
+                                            <div class="col-6">
+                                                <small>📞 Phone: {{ driver.phone }}</small><br>
+                                                <small>📍 Location: {{ driver.address|truncatechars:30 }}</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="alert alert-warning">
+                                        <i class="fas fa-clock me-2"></i>
+                                        The driver will be notified of your request. They can accept or decline.
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-paper-plane me-1"></i> Send Hire Request
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-12">
+                <div class="text-center py-5">
+                    <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                    <h5>No drivers found</h5>
+                    <p class="text-muted">
+                        {% if search_query %}
+                            No drivers matching "{{ search_query }}". Try different keywords.
+                        {% else %}
+                            No drivers available at the moment. Check back later.
+                        {% endif %}
+                    </p>
+                    {% if search_query %}
+                        <a href="{% url 'owner_search_drivers' %}" class="btn btn-primary">
+                            <i class="fas fa-undo me-2"></i>Clear Search
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Loading Spinner -->
+    <div id="loadingSpinner" style="display: none; text-align: center; padding: 50px;">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+</div>
+
+<style>
+    .driver-card {
+        transition: transform 0.3s;
+    }
+    .driver-card:hover {
+        transform: translateY(-5px);
+    }
+    .dropdown-menu {
+        border-radius: 8px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    .dropdown-item {
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+    .dropdown-item:hover {
+        background-color: #f8f9fa;
+    }
+    .suggestion-highlight {
+        background-color: #fff3cd;
+        font-weight: bold;
+    }
+</style>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function() {
+        // Auto-suggest functionality
+        let searchTimeout;
+        const searchInput = $('#searchInput');
+        const suggestionsDiv = $('#searchSuggestions');
+        
+        // Function to fetch suggestions
+        function fetchSuggestions(query) {
+            if (query.length < 2) {
+                suggestionsDiv.hide();
+                return;
+            }
+            
+            $.ajax({
+                url: "{% url 'owner_search_drivers_suggest' %}",
+                method: 'GET',
+                data: {
+                    'q': query
+                },
+                success: function(data) {
+                    if (data.suggestions && data.suggestions.length > 0) {
+                        suggestionsDiv.empty();
+                        data.suggestions.forEach(function(suggestion) {
+                            const item = $(`
+                                <a class="dropdown-item" href="#" data-search-term="${suggestion}">
+                                    <i class="fas fa-search me-2"></i>
+                                    ${highlightText(suggestion, query)}
+                                    <small class="text-muted d-block">Click to search</small>
+                                </a>
+                            `);
+                            suggestionsDiv.append(item);
+                        });
+                        suggestionsDiv.show();
+                    } else {
+                        suggestionsDiv.hide();
+                    }
+                },
+                error: function() {
+                    suggestionsDiv.hide();
+                }
+            });
+        }
+        
+        // Function to highlight matching text
+        function highlightText(text, query) {
+            const regex = new RegExp(`(${query})`, 'gi');
+            return text.replace(regex, '<span class="suggestion-highlight">$1</span>');
+        }
+        
+        // Input event for search with debounce
+        searchInput.on('input', function() {
+            clearTimeout(searchTimeout);
+            const query = $(this).val();
+            searchTimeout = setTimeout(function() {
+                fetchSuggestions(query);
+            }, 300);
+        });
+        
+        // Handle suggestion click
+        $(document).on('click', '.dropdown-item', function(e) {
+            e.preventDefault();
+            const searchTerm = $(this).data('search-term');
+            searchInput.val(searchTerm);
+            suggestionsDiv.hide();
+            $('#searchForm').submit();
+        });
+        
+        // Hide suggestions when clicking outside
+        $(document).click(function(e) {
+            if (!$(e.target).closest('#searchInput, #searchSuggestions').length) {
+                suggestionsDiv.hide();
+            }
+        });
+        
+        // Experience filter change
+        $('#experienceFilter').on('change', function() {
+            $('#searchForm').submit();
+        });
+        
+        // Show loading spinner on form submit
+        $('#searchForm').on('submit', function() {
+            $('#loadingSpinner').show();
+            $('#driversList').hide();
+        });
+        
+        // Form validation for hire requests
+        $('form[id^="hireForm"]').on('submit', function(e) {
+            const messageField = $(this).find('textarea[name="message"]');
+            const message = messageField.val().trim();
+            
+            // Optional: Add validation if needed
+            if (message.length > 500) {
+                e.preventDefault();
+                alert('Message is too long. Maximum 500 characters allowed.');
+                return false;
+            }
+        });
+        
+        // Keyboard navigation for search
+        searchInput.on('keydown', function(e) {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                const firstSuggestion = suggestionsDiv.find('.dropdown-item').first();
+                if (firstSuggestion.length) {
+                    firstSuggestion.focus();
+                }
+            }
+        });
+        
+        // Live search without page reload (optional feature)
+        let liveSearchTimeout;
+        searchInput.on('keyup', function(e) {
+            if (e.key === 'Enter') {
+                $('#searchForm').submit();
+                return;
+            }
+            
+            clearTimeout(liveSearchTimeout);
+            const query = $(this).val();
+            
+            liveSearchTimeout = setTimeout(function() {
+                if (query.length >= 2) {
+                    $.ajax({
+                        url: "{% url 'owner_search_drivers' %}",
+                        method: 'GET',
+                        data: {
+                            'search': query,
+                            'ajax': 'true'
+                        },
+                        success: function(response) {
+                            // Update the drivers list dynamically
+                            $('#driversList').html(response);
+                        }
+                    });
+                }
+            }, 500);
+        });
+    });
+</script>
+{% endblock %}

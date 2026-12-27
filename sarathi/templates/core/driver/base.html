@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Driver Panel{% endblock %} - Transport Management System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .sidebar a {
+            color: white;
+            text-decoration: none;
+            padding: 12px 20px;
+            display: block;
+            transition: all 0.3s;
+        }
+        .sidebar a:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding-left: 30px;
+        }
+        .sidebar a.active {
+            background-color: rgba(255, 255, 255, 0.2);
+            border-left: 4px solid white;
+        }
+        .sidebar i {
+            width: 25px;
+            margin-right: 10px;
+        }
+        .dropdown-menu {
+            background-color: #2c3e50;
+            border: none;
+        }
+        .dropdown-menu a {
+            color: white;
+            padding: 10px 20px;
+        }
+        .dropdown-menu a:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding-left: 30px;
+        }
+        .content {
+            padding: 20px;
+            background-color: #f8f9fa;
+            min-height: 100vh;
+        }
+        .stats-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transition: transform 0.3s;
+        }
+        .stats-card:hover {
+            transform: translateY(-5px);
+        }
+        .stats-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 24px;
+        }
+        .bg-gradient-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .navbar-driver {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        .btn-gradient {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .badge-pending {
+            background-color: #ffc107;
+            color: #000;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                left: -250px;
+                transition: 0.3s;
+                z-index: 1000;
+            }
+            .sidebar.show {
+                left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-2 d-md-block sidebar">
+                <div class="position-sticky pt-3">
+                    <div class="text-center py-3">
+                        <i class="fas fa-truck fa-2x text-white"></i>
+                        <h6 class="text-white mt-2">Driver Panel</h6>
+                    </div>
+                    <ul class="nav flex-column">
+                        <li>
+                            <a href="{% url 'driver_dashboard' %}" class="{% if request.resolver_match.url_name == 'driver_dashboard' %}active{% endif %}">
+                                <i class="fas fa-tachometer-alt"></i> Dashboard
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{% url 'driver_hire_requests' %}" class="{% if request.resolver_match.url_name == 'driver_hire_requests' %}active{% endif %}">
+                                <i class="fas fa-handshake"></i> Hire Requests
+                                <span id="requestBadge" class="badge bg-danger float-end" style="display: none;">0</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{% url 'driver_my_vehicles' %}" class="{% if request.resolver_match.url_name == 'driver_my_vehicles' %}active{% endif %}">
+                                <i class="fas fa-car"></i> My Vehicles
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{% url 'driver_my_trips' %}" class="{% if request.resolver_match.url_name == 'driver_my_trips' %}active{% endif %}">
+                                <i class="fas fa-calendar-check"></i> My Trips
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{% url 'driver_my_requests' %}" class="{% if request.resolver_match.url_name == 'driver_my_requests' %}active{% endif %}">
+                                <i class="fas fa-clipboard-list"></i> My Requests
+                            </a>
+                        </li>
+                        
+                        <!-- Payment Dropdown Menu -->
+                        <li class="nav-item dropdown">
+                            <a href="#" class="dropdown-toggle" data-bs-toggle="dropdown">
+                                <i class="fas fa-rupee-sign"></i> Payments
+                            </a>
+                            <ul class="dropdown-menu">
+                                <li>
+                                    <a href="{% url 'driver_payment_requests' %}" class="{% if request.resolver_match.url_name == 'driver_payment_requests' %}active{% endif %}">
+                                        <i class="fas fa-clock"></i> Payment Requests
+                                        <span id="paymentBadge" class="badge bg-warning float-end" style="display: none;">0</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{% url 'driver_payment_history' %}" class="{% if request.resolver_match.url_name == 'driver_payment_history' %}active{% endif %}">
+                                        <i class="fas fa-history"></i> Payment History
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{% url 'driver_earnings' %}" class="{% if request.resolver_match.url_name == 'driver_earnings' %}active{% endif %}">
+                                        <i class="fas fa-chart-line"></i> Earnings Report
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+                        
+                        <li>
+                            <a href="{% url 'driver_profile' %}" class="{% if request.resolver_match.url_name == 'driver_profile' %}active{% endif %}">
+                                <i class="fas fa-user"></i> Profile
+                            </a>
+                        </li>
+                        <hr class="bg-light">
+                        <li>
+                            <a href="{% url 'driver_logout' %}">
+                                <i class="fas fa-sign-out-alt"></i> Logout
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="col-md-10 ms-sm-auto px-md-4 content">
+                <div class="navbar-driver">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="fas fa-user-circle fa-2x me-2"></i>
+                            <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+                            {% if request.user.driver_profile.available %}
+                                <span class="badge bg-success ms-2">Available</span>
+                            {% else %}
+                                <span class="badge bg-danger ms-2">Offline</span>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <i class="fas fa-truck me-1"></i> Driver Portal
+                        </div>
+                    </div>
+                </div>
+
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        // Mobile sidebar toggle
+        function toggleSidebar() {
+            document.querySelector('.sidebar').classList.toggle('show');
+        }
+        
+        // Update hire request badge count
+        function updateRequestBadge() {
+            fetch('/driver/check-new-requests/')
+                .then(response => response.json())
+                .then(data => {
+                    const badge = document.getElementById('requestBadge');
+                    if (data.new_requests_count > 0) {
+                        badge.textContent = data.new_requests_count;
+                        badge.style.display = 'inline-block';
+                    } else {
+                        badge.style.display = 'none';
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
+        
+        // Update payment pending badge count
+        function updatePaymentBadge() {
+            fetch('/driver/pending-payments-count/')
+                .then(response => response.json())
+                .then(data => {
+                    const badge = document.getElementById('paymentBadge');
+                    if (data.pending_count > 0) {
+                        badge.textContent = data.pending_count;
+                        badge.style.display = 'inline-block';
+                    } else {
+                        badge.style.display = 'none';
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
+        
+        // Update both badges every 15 seconds
+        setInterval(function() {
+            updateRequestBadge();
+            updatePaymentBadge();
+        }, 15000);
+        
+        // Initial calls
+        updateRequestBadge();
+        updatePaymentBadge();
+    </script>
+</body>
+</html>

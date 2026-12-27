@@ -1,0 +1,824 @@
+{% extends "core/base.html" %}
+
+{% block title %}Reports & Analytics - Admin Panel{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 mb-0">
+                <i class="fas fa-chart-line me-2"></i>Reports & Analytics
+            </h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}">Dashboard</a></li>
+                    <li class="breadcrumb-item active">Reports</li>
+                </ol>
+            </nav>
+        </div>
+        <div>
+            <button class="btn btn-success" onclick="exportReport('pdf')">
+                <i class="fas fa-file-pdf me-1"></i> Export PDF
+            </button>
+            <button class="btn btn-info" onclick="exportReport('excel')">
+                <i class="fas fa-file-excel me-1"></i> Export Excel
+            </button>
+            <button class="btn btn-primary" onclick="window.print()">
+                <i class="fas fa-print me-1"></i> Print
+            </button>
+        </div>
+    </div>
+
+    <!-- Report Type Selector -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Report Type</label>
+                    <select name="type" class="form-select" onchange="this.form.submit()">
+                        <option value="bookings" {% if report_type == 'bookings' %}selected{% endif %}>
+                            <i class="fas fa-calendar-check"></i> Bookings Report
+                        </option>
+                        <option value="revenue" {% if report_type == 'revenue' %}selected{% endif %}>
+                            <i class="fas fa-dollar-sign"></i> Revenue Report
+                        </option>
+                        <option value="vehicles" {% if report_type == 'vehicles' %}selected{% endif %}>
+                            <i class="fas fa-car"></i> Vehicles Report
+                        </option>
+                        <option value="drivers" {% if report_type == 'drivers' %}selected{% endif %}>
+                            <i class="fas fa-users"></i> Drivers Performance
+                        </option>
+                        <option value="users" {% if report_type == 'users' %}selected{% endif %}>
+                            <i class="fas fa-user-friends"></i> Users Report
+                        </option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">From Date</label>
+                    <input type="date" name="date_from" class="form-control" value="{{ date_from }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">To Date</label>
+                    <input type="date" name="date_to" class="form-control" value="{{ date_to }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">&nbsp;</label>
+                    <div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-chart-line me-1"></i> Generate
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Report Content -->
+    {% if report_type == 'bookings' %}
+    <!-- Bookings Report -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-calendar-check me-2"></i>Bookings Report
+                        {% if date_from and date_to %}
+                        <small class="text-muted">({{ date_from }} to {{ date_to }})</small>
+                        {% endif %}
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Summary Cards -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="stats-card text-center">
+                                <div class="stats-icon bg-primary bg-opacity-10 mx-auto">
+                                    <i class="fas fa-calendar-check text-primary"></i>
+                                </div>
+                                <h3 class="mb-0">{{ total_bookings|default:"0" }}</h3>
+                                <small class="text-muted">Total Bookings</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card text-center">
+                                <div class="stats-icon bg-success bg-opacity-10 mx-auto">
+                                    <i class="fas fa-check-circle text-success"></i>
+                                </div>
+                                <h3 class="mb-0">{{ completed_bookings|default:"0" }}</h3>
+                                <small class="text-muted">Completed</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card text-center">
+                                <div class="stats-icon bg-warning bg-opacity-10 mx-auto">
+                                    <i class="fas fa-clock text-warning"></i>
+                                </div>
+                                <h3 class="mb-0">{{ pending_bookings|default:"0" }}</h3>
+                                <small class="text-muted">Pending</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card text-center">
+                                <div class="stats-icon bg-danger bg-opacity-10 mx-auto">
+                                    <i class="fas fa-times-circle text-danger"></i>
+                                </div>
+                                <h3 class="mb-0">{{ cancelled_bookings|default:"0" }}</h3>
+                                <small class="text-muted">Cancelled</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Monthly Bookings Chart -->
+                    <div class="mb-4">
+                        <h6><i class="fas fa-chart-bar me-2"></i>Monthly Bookings Trend</h6>
+                        <canvas id="bookingsChart" height="100"></canvas>
+                    </div>
+
+                    <!-- Bookings Table -->
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="reportTable">
+                            <thead>
+                                <tr>
+                                    <th>Month</th>
+                                    <th>Total Bookings</th>
+                                    <th>Completed</th>
+                                    <th>Pending</th>
+                                    <th>Cancelled</th>
+                                    <th>Revenue ($)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for month_data in bookings_by_month %}
+                                <tr>
+                                    <td>{{ month_data.month|date:"F Y" }}</a></td>
+                                    <td>{{ month_data.total }}</a></td>
+                                    <td>{{ month_data.completed|default:"0" }}</a></td>
+                                    <td>{{ month_data.pending|default:"0" }}</a></td>
+                                    <td>{{ month_data.cancelled|default:"0" }}</a></td>
+                                    <td>${{ month_data.revenue|default:"0"|floatformat:2 }}</a></td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="6" class="text-center">No data available</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% elif report_type == 'revenue' %}
+    <!-- Revenue Report -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-dollar-sign me-2"></i>Revenue Report
+                        {% if date_from and date_to %}
+                        <small class="text-muted">({{ date_from }} to {{ date_to }})</small>
+                        {% endif %}
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Revenue Summary -->
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <div class="stats-card text-center bg-gradient-success text-white">
+                                <h5 class="mb-2">Total Revenue</h5>
+                                <h2 class="mb-0">${{ total_revenue|default:"0"|floatformat:2 }}</h2>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="stats-card text-center bg-gradient-info text-white">
+                                <h5 class="mb-2">Average Booking Value</h5>
+                                <h2 class="mb-0">${{ avg_booking_value|default:"0"|floatformat:2 }}</h2>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="stats-card text-center bg-gradient-warning text-white">
+                                <h5 class="mb-2">Projected Revenue</h5>
+                                <h2 class="mb-0">${{ projected_revenue|default:"0"|floatformat:2 }}</h2>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Revenue Chart -->
+                    <div class="mb-4">
+                        <h6><i class="fas fa-chart-line me-2"></i>Revenue Trend</h6>
+                        <canvas id="revenueChart" height="100"></canvas>
+                    </div>
+
+                    <!-- Monthly Revenue Table -->
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="reportTable">
+                            <thead>
+                                <tr>
+                                    <th>Month</th>
+                                    <th>Total Bookings</th>
+                                    <th>Total Revenue</th>
+                                    <th>Average per Booking</th>
+                                    <th>Growth (%)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for month_data in revenue_by_month %}
+                                <tr>
+                                    <td>{{ month_data.month|date:"F Y" }}</a></td>
+                                    <td>{{ month_data.bookings }}</a></td>
+                                    <td>${{ month_data.revenue|floatformat:2 }}</a></td>
+                                    <td>${{ month_data.avg_per_booking|floatformat:2 }}</a></td>
+                                    <td>
+                                        {% if month_data.growth > 0 %}
+                                            <span class="text-success">
+                                                <i class="fas fa-arrow-up"></i> +{{ month_data.growth }}%
+                                            </span>
+                                        {% elif month_data.growth < 0 %}
+                                            <span class="text-danger">
+                                                <i class="fas fa-arrow-down"></i> {{ month_data.growth }}%
+                                            </span>
+                                        {% else %}
+                                            <span class="text-muted">0%</span>
+                                        {% endif %}
+                                    </a></td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="5" class="text-center">No data available</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% elif report_type == 'vehicles' %}
+    <!-- Vehicles Report -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-car me-2"></i>Vehicles Report
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Vehicle Stats -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="stats-card text-center">
+                                <div class="stats-icon bg-primary bg-opacity-10 mx-auto">
+                                    <i class="fas fa-car text-primary"></i>
+                                </div>
+                                <h3 class="mb-0">{{ total_vehicles|default:"0" }}</h3>
+                                <small class="text-muted">Total Vehicles</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card text-center">
+                                <div class="stats-icon bg-success bg-opacity-10 mx-auto">
+                                    <i class="fas fa-check-circle text-success"></i>
+                                </div>
+                                <h3 class="mb-0">{{ available_vehicles|default:"0" }}</h3>
+                                <small class="text-muted">Available</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card text-center">
+                                <div class="stats-icon bg-danger bg-opacity-10 mx-auto">
+                                    <i class="fas fa-times-circle text-danger"></i>
+                                </div>
+                                <h3 class="mb-0">{{ unavailable_vehicles|default:"0" }}</h3>
+                                <small class="text-muted">Unavailable</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card text-center">
+                                <div class="stats-icon bg-warning bg-opacity-10 mx-auto">
+                                    <i class="fas fa-chart-line text-warning"></i>
+                                </div>
+                                <h3 class="mb-0">{{ avg_utilization|default:"0" }}%</h3>
+                                <small class="text-muted">Utilization Rate</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Popular Vehicles -->
+                    <h6 class="mb-3"><i class="fas fa-trophy me-2"></i>Most Popular Vehicles</h6>
+                    <div class="table-responsive mb-4">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Vehicle</th>
+                                    <th>Type</th>
+                                    <th>Total Bookings</th>
+                                    <th>Total Revenue</th>
+                                    <th>Rating</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for vehicle in popular_vehicles %}
+                                <tr>
+                                    <td>{{ vehicle.vehicle_number }} - {{ vehicle.brand }} {{ vehicle.model }}</a></td>
+                                    <td>{{ vehicle.get_vehicle_type_display }}</a></td>
+                                    <td>{{ vehicle.booking_count }}</a></td>
+                                    <td>${{ vehicle.total_revenue|floatformat:2 }}</a></td>
+                                    <td>
+                                        <div class="rating">
+                                            {% with rating=vehicle.avg_rating|default:0 %}
+                                            {% for i in "12345"|make_list %}
+                                                {% if forloop.counter <= rating %}
+                                                    <i class="fas fa-star text-warning"></i>
+                                                {% elif forloop.counter <= rating|add:0.5 %}
+                                                    <i class="fas fa-star-half-alt text-warning"></i>
+                                                {% else %}
+                                                    <i class="far fa-star text-warning"></i>
+                                                {% endif %}
+                                            {% endfor %}
+                                            <small>({{ vehicle.review_count }} reviews)</small>
+                                            {% endwith %}
+                                        </div>
+                                    </a></td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="5" class="text-center">No data available</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Vehicle Type Distribution -->
+                    <h6 class="mb-3"><i class="fas fa-chart-pie me-2"></i>Vehicle Type Distribution</h6>
+                    <canvas id="vehicleTypeChart" height="80"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% elif report_type == 'drivers' %}
+    <!-- Drivers Performance Report -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-users me-2"></i>Drivers Performance Report
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Driver Stats -->
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <div class="stats-card text-center">
+                                <div class="stats-icon bg-primary bg-opacity-10 mx-auto">
+                                    <i class="fas fa-users text-primary"></i>
+                                </div>
+                                <h3 class="mb-0">{{ total_drivers|default:"0" }}</h3>
+                                <small class="text-muted">Total Drivers</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="stats-card text-center">
+                                <div class="stats-icon bg-success bg-opacity-10 mx-auto">
+                                    <i class="fas fa-star text-success"></i>
+                                </div>
+                                <h3 class="mb-0">{{ avg_driver_rating|default:"0"|floatformat:1 }}</h3>
+                                <small class="text-muted">Average Rating</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="stats-card text-center">
+                                <div class="stats-icon bg-info bg-opacity-10 mx-auto">
+                                    <i class="fas fa-trophy text-info"></i>
+                                </div>
+                                <h3 class="mb-0">{{ top_driver_name|default:"N/A" }}</h3>
+                                <small class="text-muted">Top Performer</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top Drivers Table -->
+                    <h6 class="mb-3"><i class="fas fa-trophy me-2"></i>Top Performing Drivers</h6>
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="reportTable">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Driver Name</th>
+                                    <th>Completed Trips</th>
+                                    <th>Total Earnings</th>
+                                    <th>Rating</th>
+                                    <th>Customer Feedback</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for driver in driver_performance %}
+                                <tr>
+                                    <td>
+                                        {% if forloop.counter == 1 %}
+                                            <i class="fas fa-crown text-warning"></i>
+                                        {% elif forloop.counter == 2 %}
+                                            <i class="fas fa-medal text-secondary"></i>
+                                        {% elif forloop.counter == 3 %}
+                                            <i class="fas fa-medal text-bronze"></i>
+                                        {% endif %}
+                                        #{{ forloop.counter }}
+                                    </td>
+                                    <td>
+                                        <strong>{{ driver.name }}</strong>
+                                        <br>
+                                        <small class="text-muted">{{ driver.phone }}</small>
+                                    </td>
+                                    <td>{{ driver.completed_trips }}</td>
+                                    <td>${{ driver.total_earnings|floatformat:2 }}</td>
+                                    <td>
+                                        <div class="rating">
+                                            {% with rating=driver.avg_rating|default:0 %}
+                                            {% for i in "12345"|make_list %}
+                                                {% if forloop.counter <= rating %}
+                                                    <i class="fas fa-star text-warning"></i>
+                                                {% elif forloop.counter <= rating|add:0.5 %}
+                                                    <i class="fas fa-star-half-alt text-warning"></i>
+                                                {% else %}
+                                                    <i class="far fa-star text-warning"></i>
+                                                {% endif %}
+                                            {% endfor %}
+                                            <small>({{ driver.review_count }} reviews)</small>
+                                            {% endwith %}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="progress" style="height: 20px;">
+                                            <div class="progress-bar bg-success" role="progressbar" 
+                                                 style="width: {{ driver.positive_feedback_percentage }}%">
+                                                {{ driver.positive_feedback_percentage }}%
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="6" class="text-center">No data available</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% elif report_type == 'users' %}
+    <!-- Users Report -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user-friends me-2"></i>Users Report
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- User Stats -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="stats-card text-center">
+                                <div class="stats-icon bg-primary bg-opacity-10 mx-auto">
+                                    <i class="fas fa-users text-primary"></i>
+                                </div>
+                                <h3 class="mb-0">{{ total_users|default:"0" }}</h3>
+                                <small class="text-muted">Total Users</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card text-center">
+                                <div class="stats-icon bg-success bg-opacity-10 mx-auto">
+                                    <i class="fas fa-user-plus text-success"></i>
+                                </div>
+                                <h3 class="mb-0">{{ new_users_this_month|default:"0" }}</h3>
+                                <small class="text-muted">New This Month</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card text-center">
+                                <div class="stats-icon bg-info bg-opacity-10 mx-auto">
+                                    <i class="fas fa-calendar-week text-info"></i>
+                                </div>
+                                <h3 class="mb-0">{{ active_users_this_week|default:"0" }}</h3>
+                                <small class="text-muted">Active This Week</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card text-center">
+                                <div class="stats-icon bg-warning bg-opacity-10 mx-auto">
+                                    <i class="fas fa-chart-line text-warning"></i>
+                                </div>
+                                <h3 class="mb-0">{{ user_growth_rate|default:"0" }}%</h3>
+                                <small class="text-muted">Growth Rate</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- User Growth Chart -->
+                    <div class="mb-4">
+                        <h6><i class="fas fa-chart-line me-2"></i>User Growth Trend</h6>
+                        <canvas id="userGrowthChart" height="100"></canvas>
+                    </div>
+
+                    <!-- User Type Distribution -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="mb-3"><i class="fas fa-chart-pie me-2"></i>User Type Distribution</h6>
+                            <canvas id="userTypeChart" height="200"></canvas>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="mb-3"><i class="fas fa-table me-2"></i>User Summary</h6>
+                            <table class="table">
+                                <tbody>
+                                    <tr>
+                                        <th>Drivers</th>
+                                        <td>{{ total_drivers|default:"0" }}</td>
+                                        <td class="text-muted">{{ driver_percentage|default:"0" }}% of total</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Vehicle Owners</th>
+                                        <td>{{ total_owners|default:"0" }}</td>
+                                        <td class="text-muted">{{ owner_percentage|default:"0" }}% of total</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Travelers</th>
+                                        <td>{{ total_travelers|default:"0" }}</td>
+                                        <td class="text-muted">{{ traveler_percentage|default:"0" }}% of total</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Admins</th>
+                                        <td>{{ total_admins|default:"0" }}</td>
+                                        <td class="text-muted">{{ admin_percentage|default:"0" }}% of total</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Top Users -->
+                    <div class="mt-4">
+                        <h6 class="mb-3"><i class="fas fa-trophy me-2"></i>Most Active Travelers</h6>
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Traveler Name</th>
+                                        <th>Total Bookings</th>
+                                        <th>Total Spent</th>
+                                        <th>Last Booking</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for traveler in top_travelers %}
+                                    <tr>
+                                        <td>{{ traveler.name }}</td>
+                                        <td>{{ traveler.booking_count }}</td>
+                                        <td>${{ traveler.total_spent|floatformat:2 }}</td>
+                                        <td>{{ traveler.last_booking|date:"Y-m-d"|default:"N/A" }}</td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr><td colspan="4" class="text-center">No data available</td></tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Bookings Chart
+    {% if report_type == 'bookings' and bookings_by_month %}
+    const bookingsCtx = document.getElementById('bookingsChart').getContext('2d');
+    new Chart(bookingsCtx, {
+        type: 'bar',
+        data: {
+            labels: [{% for month in bookings_by_month %}'{{ month.month|date:"M Y" }}',{% endfor %}],
+            datasets: [{
+                label: 'Total Bookings',
+                data: [{% for month in bookings_by_month %}{{ month.total }},{% endfor %}],
+                backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 1
+            }, {
+                label: 'Completed',
+                data: [{% for month in bookings_by_month %}{{ month.completed|default:"0" }},{% endfor %}],
+                backgroundColor: 'rgba(75, 192, 192, 0.5)',
+                borderColor: 'rgba(75, 192, 192, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Number of Bookings'
+                    }
+                }
+            }
+        }
+    });
+    {% endif %}
+
+    // Revenue Chart
+    {% if report_type == 'revenue' and revenue_by_month %}
+    const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+    new Chart(revenueCtx, {
+        type: 'line',
+        data: {
+            labels: [{% for month in revenue_by_month %}'{{ month.month|date:"M Y" }}',{% endfor %}],
+            datasets: [{
+                label: 'Revenue ($)',
+                data: [{% for month in revenue_by_month %}{{ month.revenue }},{% endfor %}],
+                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                borderColor: 'rgba(75, 192, 192, 1)',
+                borderWidth: 2,
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Revenue ($)'
+                    },
+                    ticks: {
+                        callback: function(value) {
+                            return '$' + value;
+                        }
+                    }
+                }
+            }
+        }
+    });
+    {% endif %}
+
+    // Vehicle Type Chart
+    {% if report_type == 'vehicles' %}
+    const vehicleTypeCtx = document.getElementById('vehicleTypeChart').getContext('2d');
+    new Chart(vehicleTypeCtx, {
+        type: 'doughnut',
+        data: {
+            labels: [{% for type in vehicle_type_data %}'{{ type.name }}',{% endfor %}],
+            datasets: [{
+                data: [{% for type in vehicle_type_data %}{{ type.count }},{% endfor %}],
+                backgroundColor: [
+                    'rgba(255, 99, 132, 0.5)',
+                    'rgba(54, 162, 235, 0.5)',
+                    'rgba(255, 206, 86, 0.5)',
+                    'rgba(75, 192, 192, 0.5)',
+                    'rgba(153, 102, 255, 0.5)'
+                ],
+                borderColor: [
+                    'rgba(255, 99, 132, 1)',
+                    'rgba(54, 162, 235, 1)',
+                    'rgba(255, 206, 86, 1)',
+                    'rgba(75, 192, 192, 1)',
+                    'rgba(153, 102, 255, 1)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+    {% endif %}
+
+    // User Growth Chart
+    {% if report_type == 'users' and user_growth_data %}
+    const userGrowthCtx = document.getElementById('userGrowthChart').getContext('2d');
+    new Chart(userGrowthCtx, {
+        type: 'line',
+        data: {
+            labels: [{% for month in user_growth_data %}'{{ month.month|date:"M Y" }}',{% endfor %}],
+            datasets: [{
+                label: 'New Users',
+                data: [{% for month in user_growth_data %}{{ month.new_users }},{% endfor %}],
+                backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 2,
+                tension: 0.4,
+                fill: true
+            }, {
+                label: 'Total Users',
+                data: [{% for month in user_growth_data %}{{ month.total_users }},{% endfor %}],
+                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                borderColor: 'rgba(75, 192, 192, 1)',
+                borderWidth: 2,
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Number of Users'
+                    }
+                }
+            }
+        }
+    });
+    {% endif %}
+
+    // User Type Chart
+    {% if report_type == 'users' %}
+    const userTypeCtx = document.getElementById('userTypeChart').getContext('2d');
+    new Chart(userTypeCtx, {
+        type: 'pie',
+        data: {
+            labels: ['Drivers', 'Vehicle Owners', 'Travelers', 'Admins'],
+            datasets: [{
+                data: [
+                    {{ total_drivers|default:"0" }},
+                    {{ total_owners|default:"0" }},
+                    {{ total_travelers|default:"0" }},
+                    {{ total_admins|default:"0" }}
+                ],
+                backgroundColor: [
+                    'rgba(54, 162, 235, 0.5)',
+                    'rgba(255, 206, 86, 0.5)',
+                    'rgba(75, 192, 192, 0.5)',
+                    'rgba(153, 102, 255, 0.5)'
+                ],
+                borderColor: [
+                    'rgba(54, 162, 235, 1)',
+                    'rgba(255, 206, 86, 1)',
+                    'rgba(75, 192, 192, 1)',
+                    'rgba(153, 102, 255, 1)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+    {% endif %}
+
+    // Export Report Function
+    function exportReport(format) {
+        const table = document.getElementById('reportTable');
+        if (!table) {
+            alert('No data to export');
+            return;
+        }
+        
+        if (format === 'pdf') {
+            window.print();
+        } else if (format === 'excel') {
+            let csv = [];
+            const rows = table.querySelectorAll('tr');
+            
+            for (let i = 0; i < rows.length; i++) {
+                const row = [], cols = rows[i].querySelectorAll('td, th');
+                for (let j = 0; j < cols.length; j++) {
+                    row.push('"' + cols[j].innerText.replace(/"/g, '""') + '"');
+                }
+                csv.push(row.join(','));
+            }
+            
+            const csvFile = new Blob([csv.join('\n')], {type: 'text/csv'});
+            const downloadLink = document.createElement('a');
+            downloadLink.download = `report_${new Date().toISOString().slice(0,19)}.csv`;
+            downloadLink.href = window.URL.createObjectURL(csvFile);
+            downloadLink.click();
+        }
+    }
+</script>
+{% endblock %}

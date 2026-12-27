@@ -1,0 +1,533 @@
+{% extends "core/owner/base.html" %}
+
+{% block title %}My Earnings - Owner Panel{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 mb-0">
+                <i class="fas fa-dollar-sign me-2"></i>My Earnings
+            </h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'owner_dashboard' %}">Dashboard</a></li>
+                    <li class="breadcrumb-item active">Earnings</li>
+                </ol>
+            </nav>
+        </div>
+        <div>
+            <button class="btn btn-success" onclick="exportEarnings()">
+                <i class="fas fa-file-excel me-1"></i> Export Report
+            </button>
+            <button class="btn btn-primary" onclick="window.print()">
+                <i class="fas fa-print me-1"></i> Print
+            </button>
+        </div>
+    </div>
+
+    <!-- Date Filter -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">From Date</label>
+                    <input type="date" name="date_from" class="form-control" value="{{ date_from }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">To Date</label>
+                    <input type="date" name="date_to" class="form-control" value="{{ date_to }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Period</label>
+                    <select name="period" class="form-select" onchange="this.form.submit()">
+                        <option value="">Custom Range</option>
+                        <option value="today" {% if period == 'today' %}selected{% endif %}>Today</option>
+                        <option value="week" {% if period == 'week' %}selected{% endif %}>This Week</option>
+                        <option value="month" {% if period == 'month' %}selected{% endif %}>This Month</option>
+                        <option value="year" {% if period == 'year' %}selected{% endif %}>This Year</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">&nbsp;</label>
+                    <div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-chart-line me-1"></i> Apply Filter
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Earnings Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-primary bg-opacity-10">
+                    <i class="fas fa-dollar-sign text-primary"></i>
+                </div>
+                <h3 class="mb-0">₹{{ total_earnings|default:"0"|floatformat:2 }}</h3>
+                <small>Total Earnings (All Time)</small>
+                <div class="mt-2">
+                    <small class="text-muted">From all completed trips</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-success bg-opacity-10">
+                    <i class="fas fa-chart-line text-success"></i>
+                </div>
+                <h3 class="mb-0">₹{{ filtered_earnings|default:"0"|floatformat:2 }}</h3>
+                <small>Filtered Period Earnings</small>
+                <div class="mt-2">
+                    <small class="text-muted">{{ date_from|default:"Start" }} to {{ date_to|default:"End" }}</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-info bg-opacity-10">
+                    <i class="fas fa-calendar-alt text-info"></i>
+                </div>
+                <h3 class="mb-0">{{ completed_count|default:"0" }}</h3>
+                <small>Completed Trips</small>
+                <div class="mt-2">
+                    <small class="text-muted">In selected period</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-warning bg-opacity-10">
+                    <i class="fas fa-car text-warning"></i>
+                </div>
+                <h3 class="mb-0">{{ active_vehicles_count|default:"0" }}</h3>
+                <small>Active Vehicles</small>
+                <div class="mt-2">
+                    <small class="text-muted">Currently earning</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Earnings Chart -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-line me-2"></i>Earnings Trend (Last 6 Months)
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="earningsChart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>Earnings by Vehicle
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="vehicleChart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Earnings by Vehicle -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-car me-2"></i>Earnings by Vehicle
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Vehicle Number</th>
+                            <th>Model</th>
+                            <th>Type</th>
+                            <th>Trips Completed</th>
+                            <th>Total Earnings</th>
+                            <th>Average per Trip</th>
+                            <th>Performance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for vehicle in earnings_by_vehicle %}
+                        <tr>
+                            <td><strong>{{ vehicle.vehicle_number }}</strong></td>
+                            <td>{{ vehicle.brand }} {{ vehicle.model }}</a> </a>
+                            <td>{{ vehicle.get_vehicle_type_display }}</a> </a>
+                            <td>{{ vehicle.trip_count|default:"0" }}</a> </a>
+                            <td><strong class="text-success">₹{{ vehicle.total_earnings|default:"0"|floatformat:2 }}</strong></a> </a>
+                            <td>₹{{ vehicle.avg_per_trip|default:"0"|floatformat:2 }}</a> </a>
+                            <td>
+                                <div class="progress" style="height: 20px;">
+                                    {% with percentage=vehicle.earnings_percentage|default:0 %}
+                                    <div class="progress-bar bg-success" role="progressbar" 
+                                         style="width: {{ percentage }}%"
+                                         aria-valuenow="{{ percentage }}" aria-valuemin="0" aria-valuemax="100">
+                                        {{ percentage|floatformat:0 }}%
+                                    </div>
+                                    {% endwith %}
+                                </div>
+                            </a>
+                         </a>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center">No earnings data available</a> </a>
+                         </a>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="table-active">
+                        <tr>
+                            <th colspan="4">Total</th>
+                            <th>₹{{ total_earnings|default:"0"|floatformat:2 }}</th>
+                            <th>₹{{ overall_avg|default:"0"|floatformat:2 }}</th>
+                            <th>100%</th>
+                         </a>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-list me-2"></i>Recent Transactions
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Booking ID</th>
+                            <th>Vehicle</th>
+                            <th>Driver</th>
+                            <th>Traveler</th>
+                            <th>Journey Date</th>
+                            <th>Pickup → Drop</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Payment Date</th>
+                         </a>
+                    </thead>
+                    <tbody>
+                        {% for transaction in recent_transactions %}
+                        <tr>
+                            <td><strong>#{{ transaction.id }}</strong></a> </a>
+                            <td>{{ transaction.vehicle.vehicle_number }}</a> </a>
+                            <td>{{ transaction.driver.user.get_full_name|default:transaction.driver.user.username }}</a> </a>
+                            <td>{{ transaction.traveler.user.get_full_name|default:transaction.traveler.user.username }}</a> </a>
+                            <td>{{ transaction.journey_date|date:"Y-m-d" }}</a> </a>
+                            <td>
+                                <small>
+                                    <i class="fas fa-map-marker-alt text-danger"></i> {{ transaction.pickup_location|truncatechars:20 }}<br>
+                                    <i class="fas fa-arrow-down mx-2 text-muted"></i><br>
+                                    <i class="fas fa-flag-checkered text-success"></i> {{ transaction.drop_location|truncatechars:20 }}
+                                </small>
+                            </a>
+                            <td><strong class="text-success">₹{{ transaction.total_amount|floatformat:2 }}</strong></a> </a>
+                            <td>
+                                {% if transaction.status == 'COMPLETED' %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check-circle me-1"></i> Completed
+                                    </span>
+                                {% endif %}
+                            </a>
+                            <td><small>{{ transaction.booked_at|date:"Y-m-d H:i" }}</small></a> </a>
+                         </a>
+                        {% empty %}
+                        <tr>
+                            <td colspan="9" class="text-center">No transactions found</a> </a>
+                         </a>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            {% if recent_transactions.has_other_pages %}
+            <nav aria-label="Page navigation" class="mt-3">
+                <ul class="pagination justify-content-center">
+                    {% if recent_transactions.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ recent_transactions.previous_page_number }}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">
+                            <i class="fas fa-angle-left"></i> Previous
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <li class="page-item active">
+                        <span class="page-link">Page {{ recent_transactions.number }} of {{ recent_transactions.paginator.num_pages }}</span>
+                    </li>
+                    
+                    {% if recent_transactions.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ recent_transactions.next_page_number }}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">
+                            Next <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Performance Insights -->
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-trophy me-2"></i>Performance Insights
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="text-muted">Highest Earning Vehicle</label>
+                        <h4 class="text-success">
+                            {% if top_vehicle %}
+                                {{ top_vehicle.vehicle_number }} - ₹{{ top_vehicle.total_earnings|floatformat:2 }}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </h4>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted">Best Performing Month</label>
+                        <h4 class="text-info">
+                            {% if best_month %}
+                                {{ best_month.month|date:"F Y" }} - ₹{{ best_month.total|floatformat:2 }}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </h4>
+                    </div>
+                    <div>
+                        <label class="text-muted">Average Monthly Earnings</label>
+                        <h4 class="text-warning">
+                            {% if avg_monthly %}
+                                ₹{{ avg_monthly|floatformat:2 }}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-lightbulb me-2"></i>Tips to Increase Earnings
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <ul class="mb-0">
+                        <li class="mb-2">✓ Keep your vehicles well-maintained to avoid cancellations</li>
+                        <li class="mb-2">✓ Ensure all vehicles have valid insurance and registration</li>
+                        <li class="mb-2">✓ Respond quickly to driver hire requests</li>
+                        <li class="mb-2">✓ Maintain good relationships with drivers</li>
+                        <li class="mb-2">✓ Keep vehicle prices competitive</li>
+                        <li>✓ Encourage travelers to leave positive reviews</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .stats-card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        transition: transform 0.3s;
+    }
+    .stats-card:hover {
+        transform: translateY(-5px);
+    }
+    .stats-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 15px;
+        font-size: 24px;
+    }
+    .bg-opacity-10 {
+        background-color: rgba(0, 123, 255, 0.1);
+    }
+    .table tfoot {
+        font-weight: bold;
+        background-color: #f8f9fa;
+    }
+    .progress {
+        border-radius: 10px;
+        background-color: #e9ecef;
+    }
+    .progress-bar {
+        border-radius: 10px;
+        transition: width 0.5s ease;
+    }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Earnings Trend Chart
+    const earningsCtx = document.getElementById('earningsChart').getContext('2d');
+    const earningsChart = new Chart(earningsCtx, {
+        type: 'line',
+        data: {
+            labels: [{% for month in monthly_earnings %}'{{ month.month|date:"M Y" }}',{% endfor %}],
+            datasets: [{
+                label: 'Monthly Earnings (₹)',
+                data: [{% for month in monthly_earnings %}{{ month.total }},{% endfor %}],
+                backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                borderColor: 'rgba(40, 167, 69, 1)',
+                borderWidth: 2,
+                tension: 0.4,
+                fill: true,
+                pointBackgroundColor: 'rgba(40, 167, 69, 1)',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                pointHoverRadius: 7
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    position: 'top',
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return 'Earnings: ₹' + context.parsed.y.toFixed(2);
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Amount (₹)'
+                    },
+                    ticks: {
+                        callback: function(value) {
+                            return '₹' + value;
+                        }
+                    }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Month'
+                    }
+                }
+            }
+        }
+    });
+
+    // Vehicle Earnings Chart
+    const vehicleCtx = document.getElementById('vehicleChart').getContext('2d');
+    const vehicleNames = [{% for vehicle in earnings_by_vehicle %}'{{ vehicle.vehicle_number }}',{% endfor %}];
+    const vehicleEarnings = [{% for vehicle in earnings_by_vehicle %}{{ vehicle.total_earnings|default:0 }},{% endfor %}];
+    
+    const vehicleChart = new Chart(vehicleCtx, {
+        type: 'doughnut',
+        data: {
+            labels: vehicleNames,
+            datasets: [{
+                data: vehicleEarnings,
+                backgroundColor: [
+                    'rgba(255, 99, 132, 0.7)',
+                    'rgba(54, 162, 235, 0.7)',
+                    'rgba(255, 206, 86, 0.7)',
+                    'rgba(75, 192, 192, 0.7)',
+                    'rgba(153, 102, 255, 0.7)',
+                    'rgba(255, 159, 64, 0.7)'
+                ],
+                borderColor: [
+                    'rgba(255, 99, 132, 1)',
+                    'rgba(54, 162, 235, 1)',
+                    'rgba(255, 206, 86, 1)',
+                    'rgba(75, 192, 192, 1)',
+                    'rgba(153, 102, 255, 1)',
+                    'rgba(255, 159, 64, 1)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const total = vehicleEarnings.reduce((a, b) => a + b, 0);
+                            const percentage = ((context.parsed / total) * 100).toFixed(1);
+                            return context.label + ': ₹' + context.parsed.toFixed(2) + ' (' + percentage + '%)';
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Export Earnings to CSV
+    function exportEarnings() {
+        const table = document.querySelector('.table');
+        if (!table) {
+            alert('No data to export');
+            return;
+        }
+        
+        let csv = [];
+        const rows = table.querySelectorAll('tr');
+        
+        for (let i = 0; i < rows.length; i++) {
+            const row = [], cols = rows[i].querySelectorAll('td, th');
+            for (let j = 0; j < cols.length; j++) {
+                let text = cols[j].innerText.replace(/"/g, '""');
+                row.push('"' + text + '"');
+            }
+            csv.push(row.join(','));
+        }
+        
+        const csvFile = new Blob([csv.join('\n')], {type: 'text/csv'});
+        const downloadLink = document.createElement('a');
+        const date = new Date().toISOString().slice(0, 19);
+        downloadLink.download = `owner_earnings_₹{date}.csv`;
+        downloadLink.href = window.URL.createObjectURL(csvFile);
+        downloadLink.click();
+    }
+</script>
+{% endblock %}

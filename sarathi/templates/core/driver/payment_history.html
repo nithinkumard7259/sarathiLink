@@ -1,0 +1,439 @@
+{% extends "core/driver/base.html" %}
+
+{% block title %}Payment History - Driver Panel{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 mb-0">
+                <i class="fas fa-history me-2"></i>Payment History
+            </h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'driver_dashboard' %}">Dashboard</a></li>
+                    <li class="breadcrumb-item active">Payment History</li>
+                </ol>
+            </nav>
+        </div>
+        <div>
+            <button class="btn btn-success" onclick="exportPaymentHistory()">
+                <i class="fas fa-file-excel me-1"></i> Export Report
+            </button>
+            <button class="btn btn-primary" onclick="window.print()">
+                <i class="fas fa-print me-1"></i> Print
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-success bg-opacity-10">
+                    <i class="fas fa-rupee-sign text-success"></i>
+                </div>
+                <h3>₹{{ total_earned|default:"0"|floatformat:2 }}</h3>
+                <small>Total Earned</small>
+                <div class="mt-2">
+                    <small class="text-muted">All time earnings</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-info bg-opacity-10">
+                    <i class="fas fa-check-circle text-info"></i>
+                </div>
+                <h3>₹{{ completed_payments|default:"0"|floatformat:2 }}</h3>
+                <small>Completed Payments</small>
+                <div class="mt-2">
+                    <small class="text-muted">Successfully received</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-warning bg-opacity-10">
+                    <i class="fas fa-clock text-warning"></i>
+                </div>
+                <h3>₹{{ pending_payments|default:"0"|floatformat:2 }}</h3>
+                <small>Pending Payments</small>
+                <div class="mt-2">
+                    <small class="text-muted">Awaiting approval/payment</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-primary bg-opacity-10">
+                    <i class="fas fa-chart-line text-primary"></i>
+                </div>
+                <h3>{{ total_transactions|default:"0" }}</h3>
+                <small>Total Transactions</small>
+                <div class="mt-2">
+                    <small class="text-muted">Payment requests made</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment History Table -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-list me-2"></i>Payment Transactions
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if payments %}
+                <div class="table-responsive">
+                    <table class="table table-hover" id="paymentTable">
+                        <thead>
+                            <tr>
+                                <th>Request ID</th>
+                                <th>Trip #</th>
+                                <th>Owner</th>
+                                <th>Amount</th>
+                                <th>Request Date</th>
+                                <th>Payment Date</th>
+                                <th>Status</th>
+                                <th>Transaction ID</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in payments %}
+                            <tr class="{% if payment.status == 'PENDING' %}table-warning{% elif payment.status == 'APPROVED' %}table-info{% elif payment.status == 'PAID' %}table-success{% elif payment.status == 'REJECTED' %}table-danger{% endif %}">
+                                <td><strong>#{{ payment.id }}</strong></a>
+                                <td><a href="{% url 'driver_trip_detail' payment.booking.id %}">Trip #{{ payment.booking.id }}</a></a>
+                                <td>
+                                    {{ payment.owner.user.get_full_name|default:payment.owner.user.username }}
+                                    <br>
+                                    <small class="text-muted">{{ payment.owner.phone }}</small>
+                                </a>
+                                <td>
+                                    <strong class="text-success">₹{{ payment.amount|floatformat:2 }}</strong>
+                                </a>
+                                <td>
+                                    {{ payment.created_at|date:"Y-m-d H:i" }}
+                                    <br>
+                                    <small class="text-muted">{{ payment.created_at|timesince }} ago</small>
+                                </a>
+                                <td>
+                                    {% if payment.paid_at %}
+                                        {{ payment.paid_at|date:"Y-m-d H:i" }}
+                                        <br>
+                                        <small class="text-muted">{{ payment.paid_at|timesince }} ago</small>
+                                    {% else %}
+                                        <span class="text-muted">Not paid yet</span>
+                                    {% endif %}
+                                </a>
+                                <td>
+                                    {% if payment.status == 'PENDING' %}
+                                        <span class="badge bg-warning">
+                                            <i class="fas fa-clock me-1"></i> Pending
+                                        </span>
+                                    {% elif payment.status == 'APPROVED' %}
+                                        <span class="badge bg-info">
+                                            <i class="fas fa-check-circle me-1"></i> Approved
+                                        </span>
+                                    {% elif payment.status == 'PAID' %}
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-rupee-sign me-1"></i> Paid
+                                        </span>
+                                    {% elif payment.status == 'REJECTED' %}
+                                        <span class="badge bg-danger">
+                                            <i class="fas fa-times-circle me-1"></i> Rejected
+                                        </span>
+                                    {% endif %}
+                                </a>
+                                <td>
+                                    {% if payment.transaction_id %}
+                                        <code>{{ payment.transaction_id|truncatechars:15 }}</code>
+                                        <button class="btn btn-sm btn-link" onclick="copyTransactionId('{{ payment.transaction_id }}')">
+                                            <i class="fas fa-copy"></i>
+                                        </button>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </a>
+                                <td>
+                                    <button class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#paymentDetailsModal{{ payment.id }}">
+                                        <i class="fas fa-eye"></i> Details
+                                    </button>
+                                </a>
+                             </a>
+
+                            <!-- Payment Details Modal -->
+                            <div class="modal fade" id="paymentDetailsModal{{ payment.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">
+                                                <i class="fas fa-info-circle me-2"></i>
+                                                Payment Details #{{ payment.id }}
+                                            </h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <div class="alert alert-secondary">
+                                                <strong>Trip Information:</strong><br>
+                                                Booking ID: #{{ payment.booking.id }}<br>
+                                                Pickup: {{ payment.booking.pickup_location }}<br>
+                                                Drop: {{ payment.booking.drop_location }}<br>
+                                                Journey Date: {{ payment.booking.journey_date|date:"Y-m-d" }}
+                                            </div>
+                                            
+                                            <div class="alert alert-info">
+                                                <strong>Payment Information:</strong><br>
+                                                Amount: <strong class="text-success">₹{{ payment.amount|floatformat:2 }}</strong><br>
+                                                Status: 
+                                                {% if payment.status == 'PENDING' %}
+                                                    <span class="badge bg-warning">Pending</span>
+                                                {% elif payment.status == 'APPROVED' %}
+                                                    <span class="badge bg-info">Approved</span>
+                                                {% elif payment.status == 'PAID' %}
+                                                    <span class="badge bg-success">Paid</span>
+                                                {% else %}
+                                                    <span class="badge bg-danger">Rejected</span>
+                                                {% endif %}
+                                                <br>
+                                                Requested: {{ payment.created_at|date:"F d, Y H:i:s" }}
+                                                {% if payment.paid_at %}
+                                                    <br>Paid on: {{ payment.paid_at|date:"F d, Y H:i:s" }}
+                                                {% endif %}
+                                            </div>
+                                            
+                                            <div class="alert alert-success">
+                                                <strong>Your Payment Details:</strong><br>
+                                                UPI ID: {{ payment.driver_upi_id|default:"Not provided" }}<br>
+                                                Bank: {{ payment.driver_bank_name|default:"Not provided" }}<br>
+                                                Account: {{ payment.driver_bank_account|default:"Not provided"|truncatechars:10 }}
+                                            </div>
+                                            
+                                            {% if payment.transaction_id %}
+                                                <div class="alert alert-dark">
+                                                    <strong>Transaction ID:</strong><br>
+                                                    <code>{{ payment.transaction_id }}</code>
+                                                </div>
+                                            {% endif %}
+                                            
+                                            {% if payment.message %}
+                                                <div class="alert alert-secondary">
+                                                    <strong>Your Message:</strong><br>
+                                                    "{{ payment.message }}"
+                                                </div>
+                                            {% endif %}
+                                            
+                                            {% if payment.response_message %}
+                                                <div class="alert alert-warning">
+                                                    <strong>Owner's Response:</strong><br>
+                                                    "{{ payment.response_message }}"
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </tbody>
+                     </>
+                </div>
+                
+                <!-- Pagination -->
+                {% if payments.has_other_pages %}
+                <nav aria-label="Page navigation" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if payments.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ payments.previous_page_number }}">
+                                <i class="fas fa-angle-left"></i> Previous
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        <li class="page-item active">
+                            <span class="page-link">Page {{ payments.number }} of {{ payments.paginator.num_pages }}</span>
+                        </li>
+                        
+                        {% if payments.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ payments.next_page_number }}">
+                                Next <i class="fas fa-angle-right"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+                
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-history fa-3x text-muted mb-3"></i>
+                    <h5>No payment history found</h5>
+                    <p class="text-muted">You haven't made any payment requests yet.</p>
+                    <a href="{% url 'driver_my_trips' %}" class="btn btn-primary">
+                        <i class="fas fa-eye me-2"></i>View Completed Trips
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Earnings Chart -->
+    {% if monthly_earnings_data %}
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-chart-line me-2"></i>Monthly Earnings Trend
+            </h5>
+        </div>
+        <div class="card-body">
+            <canvas id="earningsChart" height="100"></canvas>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    .stats-card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        transition: transform 0.3s;
+    }
+    .stats-card:hover {
+        transform: translateY(-5px);
+    }
+    .stats-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 15px;
+        font-size: 24px;
+    }
+    .bg-opacity-10 {
+        background-color: rgba(0, 123, 255, 0.1);
+    }
+    .table tfoot {
+        font-weight: bold;
+        background-color: #f8f9fa;
+    }
+    .modal-lg {
+        max-width: 600px;
+    }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Export Payment History to CSV
+    function exportPaymentHistory() {
+        const table = document.getElementById('paymentTable');
+        if (!table) {
+            alert('No data to export');
+            return;
+        }
+        
+        let csv = [];
+        const rows = table.querySelectorAll('tr');
+        
+        for (let i = 0; i < rows.length; i++) {
+            const row = [], cols = rows[i].querySelectorAll('td, th');
+            for (let j = 0; j < cols.length; j++) {
+                let text = cols[j].innerText.replace(/"/g, '""');
+                row.push('"' + text + '"');
+            }
+            csv.push(row.join(','));
+        }
+        
+        const csvFile = new Blob([csv.join('\n')], {type: 'text/csv'});
+        const downloadLink = document.createElement('a');
+        const date = new Date().toISOString().slice(0, 19);
+        downloadLink.download = `payment_history_${date}.csv`;
+        downloadLink.href = window.URL.createObjectURL(csvFile);
+        downloadLink.click();
+    }
+    
+    // Copy Transaction ID to clipboard
+    function copyTransactionId(transactionId) {
+        navigator.clipboard.writeText(transactionId).then(function() {
+            alert('Transaction ID copied to clipboard: ' + transactionId);
+        }, function() {
+            alert('Failed to copy transaction ID');
+        });
+    }
+    
+    // Monthly Earnings Chart
+    {% if monthly_earnings_data %}
+    const ctx = document.getElementById('earningsChart').getContext('2d');
+    const monthlyData = {{ monthly_earnings_data|safe }};
+    
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: monthlyData.labels || [],
+            datasets: [{
+                label: 'Earnings (₹)',
+                data: monthlyData.values || [],
+                backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                borderColor: 'rgba(40, 167, 69, 1)',
+                borderWidth: 2,
+                tension: 0.4,
+                fill: true,
+                pointBackgroundColor: 'rgba(40, 167, 69, 1)',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                pointHoverRadius: 7
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    position: 'top',
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return 'Earnings: ₹' + context.parsed.y.toFixed(2);
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Amount (₹)'
+                    },
+                    ticks: {
+                        callback: function(value) {
+                            return '₹' + value;
+                        }
+                    }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Month'
+                    }
+                }
+            }
+        }
+    });
+    {% endif %}
+</script>
+{% endblock %}

@@ -1,0 +1,544 @@
+{% extends "core/base.html" %}
+
+{% block title %}Create Admin User - Admin Panel{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 mb-0">
+                <i class="fas fa-user-shield me-2"></i>Create Admin User
+            </h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'manage_users' %}">Manage Users</a></li>
+                    <li class="breadcrumb-item active">Create Admin</li>
+                </ol>
+            </nav>
+        </div>
+        <div>
+            <a href="{% url 'manage_users' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left me-1"></i> Back to Users
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user-plus me-2"></i>Admin User Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="createAdminForm">
+                        {% csrf_token %}
+                        
+                        <!-- Account Information -->
+                        <div class="mb-4">
+                            <h6 class="mb-3">
+                                <i class="fas fa-info-circle me-2 text-primary"></i>Account Information
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="username" class="form-label required">Username *</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-user"></i></span>
+                                        <input type="text" class="form-control" id="username" name="username" 
+                                               required autofocus
+                                               pattern="^[a-zA-Z0-9_]{3,30}$"
+                                               title="Username must be 3-30 characters long and can contain letters, numbers, and underscores">
+                                    </div>
+                                    <small class="text-muted">3-30 characters, letters, numbers, and underscores only.</small>
+                                    <div class="invalid-feedback" id="usernameError"></div>
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    <label for="email" class="form-label required">Email Address *</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-envelope"></i></span>
+                                        <input type="email" class="form-control" id="email" name="email" required>
+                                    </div>
+                                    <div class="invalid-feedback" id="emailError"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="first_name" class="form-label">First Name</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-user"></i></span>
+                                        <input type="text" class="form-control" id="first_name" name="first_name">
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    <label for="last_name" class="form-label">Last Name</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-user"></i></span>
+                                        <input type="text" class="form-control" id="last_name" name="last_name">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Password Information -->
+                        <div class="mb-4">
+                            <h6 class="mb-3">
+                                <i class="fas fa-lock me-2 text-primary"></i>Password Information
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="password" class="form-label required">Password *</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-key"></i></span>
+                                        <input type="password" class="form-control" id="password" name="password" required>
+                                        <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('password')">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                    <div class="password-strength mt-2">
+                                        <div class="progress" style="height: 5px;">
+                                            <div class="progress-bar" id="passwordStrength" role="progressbar" style="width: 0%"></div>
+                                        </div>
+                                        <small class="text-muted" id="passwordHelp">Password must be at least 8 characters</small>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    <label for="password_confirm" class="form-label required">Confirm Password *</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-check-circle"></i></span>
+                                        <input type="password" class="form-control" id="password_confirm" name="password_confirm" required>
+                                        <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('password_confirm')">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                    <div class="invalid-feedback" id="passwordMatchError"></div>
+                                </div>
+                            </div>
+                            
+                            <!-- Password Requirements -->
+                            <div class="alert alert-info mt-2">
+                                <i class="fas fa-info-circle me-2"></i>
+                                <strong>Password Requirements:</strong>
+                                <ul class="mb-0 mt-2">
+                                    <li id="req-length" class="text-muted">✓ At least 8 characters</li>
+                                    <li id="req-upper" class="text-muted">✓ At least one uppercase letter</li>
+                                    <li id="req-lower" class="text-muted">✓ At least one lowercase letter</li>
+                                    <li id="req-digit" class="text-muted">✓ At least one number</li>
+                                    <li id="req-special" class="text-muted">✓ At least one special character (!@#$%^&*)</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Admin Privileges -->
+                        <div class="mb-4">
+                            <h6 class="mb-3">
+                                <i class="fas fa-shield-alt me-2 text-primary"></i>Admin Privileges
+                            </h6>
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <div class="form-check mb-3">
+                                        <input type="checkbox" class="form-check-input" id="is_staff" name="is_staff">
+                                        <label class="form-check-label" for="is_staff">
+                                            <strong><i class="fas fa-user-check me-1"></i> Staff Status</strong>
+                                            <br>
+                                            <small class="text-muted">Designates whether the user can access the admin panel.</small>
+                                        </label>
+                                    </div>
+                                    
+                                    <div class="form-check">
+                                        <input type="checkbox" class="form-check-input" id="is_superuser" name="is_superuser">
+                                        <label class="form-check-label" for="is_superuser">
+                                            <strong><i class="fas fa-crown me-1"></i> Superuser Status</strong>
+                                            <br>
+                                            <small class="text-muted">Grants all permissions without explicitly assigning them.</small>
+                                        </label>
+                                    </div>
+                                    
+                                    <div class="alert alert-warning mt-3" id="superuserWarning" style="display: none;">
+                                        <i class="fas fa-exclamation-triangle me-2"></i>
+                                        <strong>Warning:</strong> Superusers have full access to all system features. Use this privilege carefully.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Additional Information -->
+                        <div class="mb-4">
+                            <h6 class="mb-3">
+                                <i class="fas fa-address-card me-2 text-primary"></i>Additional Information
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="phone" class="form-label">Phone Number</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-phone"></i></span>
+                                        <input type="tel" class="form-control" id="phone" name="phone" 
+                                               placeholder="+1234567890">
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    <label for="address" class="form-label">Address</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-map-marker-alt"></i></span>
+                                        <input type="text" class="form-control" id="address" name="address" 
+                                               placeholder="Full address">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'manage_users' %}" class="btn btn-secondary">
+                                <i class="fas fa-times me-1"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary" id="submitBtn">
+                                <i class="fas fa-user-plus me-1"></i> Create Admin User
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Information Card -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>Important Notes
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <ul class="mb-0">
+                        <li>Admin users can access the admin dashboard and manage system resources.</li>
+                        <li>Staff users have limited access compared to superusers.</li>
+                        <li>You can modify user permissions later from the Django admin panel.</li>
+                        <li>Created admins will receive a welcome email (if configured).</li>
+                        <li>Always use strong passwords for admin accounts.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Recent Admins Card -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-history me-2"></i>Recently Created Admins
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Username</th>
+                                    <th>Name</th>
+                                    <th>Type</th>
+                                    <th>Created</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for admin in recent_admins %}
+                                <tr>
+                                    <td>{{ admin.username }}</a></td>
+                                    <td>{{ admin.get_full_name|default:"-" }}</a></td>
+                                    <td>
+                                        {% if admin.is_superuser %}
+                                            <span class="badge bg-danger">Superuser</span>
+                                        {% else %}
+                                            <span class="badge bg-info">Staff</span>
+                                        {% endif %}
+                                    </a></a>
+                                    <td>{{ admin.date_joined|date:"Y-m-d H:i" }}</a></a>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="4" class="text-center">No recent admins created</a></a></td>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Password Strength Modal (Optional) -->
+<div class="modal fade" id="passwordHelpModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Password Requirements</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>A strong password should contain:</p>
+                <ul>
+                    <li>Minimum 8 characters</li>
+                    <li>At least one uppercase letter (A-Z)</li>
+                    <li>At least one lowercase letter (a-z)</li>
+                    <li>At least one number (0-9)</li>
+                    <li>At least one special character (!@#$%^&*)</li>
+                </ul>
+                <p class="mb-0 text-muted">Example: <code>Admin@123</code></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Toggle password visibility
+    function togglePassword(fieldId) {
+        const field = document.getElementById(fieldId);
+        const type = field.getAttribute('type') === 'password' ? 'text' : 'password';
+        field.setAttribute('type', type);
+    }
+
+    // Password strength checker
+    const passwordInput = document.getElementById('password');
+    const strengthBar = document.getElementById('passwordStrength');
+    const reqLength = document.getElementById('req-length');
+    const reqUpper = document.getElementById('req-upper');
+    const reqLower = document.getElementById('req-lower');
+    const reqDigit = document.getElementById('req-digit');
+    const reqSpecial = document.getElementById('req-special');
+
+    function checkPasswordStrength(password) {
+        let strength = 0;
+        
+        // Length check
+        const hasLength = password.length >= 8;
+        if (hasLength) {
+            strength++;
+            reqLength.innerHTML = '✓ At least 8 characters';
+            reqLength.classList.remove('text-muted');
+            reqLength.classList.add('text-success');
+        } else {
+            reqLength.innerHTML = '✗ At least 8 characters';
+            reqLength.classList.remove('text-success');
+            reqLength.classList.add('text-muted');
+        }
+        
+        // Uppercase check
+        const hasUpper = /[A-Z]/.test(password);
+        if (hasUpper) {
+            strength++;
+            reqUpper.innerHTML = '✓ At least one uppercase letter';
+            reqUpper.classList.remove('text-muted');
+            reqUpper.classList.add('text-success');
+        } else {
+            reqUpper.innerHTML = '✗ At least one uppercase letter';
+            reqUpper.classList.remove('text-success');
+            reqUpper.classList.add('text-muted');
+        }
+        
+        // Lowercase check
+        const hasLower = /[a-z]/.test(password);
+        if (hasLower) {
+            strength++;
+            reqLower.innerHTML = '✓ At least one lowercase letter';
+            reqLower.classList.remove('text-muted');
+            reqLower.classList.add('text-success');
+        } else {
+            reqLower.innerHTML = '✗ At least one lowercase letter';
+            reqLower.classList.remove('text-success');
+            reqLower.classList.add('text-muted');
+        }
+        
+        // Digit check
+        const hasDigit = /[0-9]/.test(password);
+        if (hasDigit) {
+            strength++;
+            reqDigit.innerHTML = '✓ At least one number';
+            reqDigit.classList.remove('text-muted');
+            reqDigit.classList.add('text-success');
+        } else {
+            reqDigit.innerHTML = '✗ At least one number';
+            reqDigit.classList.remove('text-success');
+            reqDigit.classList.add('text-muted');
+        }
+        
+        // Special character check
+        const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(password);
+        if (hasSpecial) {
+            strength++;
+            reqSpecial.innerHTML = '✓ At least one special character';
+            reqSpecial.classList.remove('text-muted');
+            reqSpecial.classList.add('text-success');
+        } else {
+            reqSpecial.innerHTML = '✗ At least one special character';
+            reqSpecial.classList.remove('text-success');
+            reqSpecial.classList.add('text-muted');
+        }
+        
+        // Update strength bar
+        const width = (strength / 5) * 100;
+        strengthBar.style.width = width + '%';
+        
+        if (width < 40) {
+            strengthBar.className = 'progress-bar bg-danger';
+        } else if (width < 70) {
+            strengthBar.className = 'progress-bar bg-warning';
+        } else {
+            strengthBar.className = 'progress-bar bg-success';
+        }
+        
+        return strength === 5;
+    }
+
+    // Real-time password strength check
+    passwordInput.addEventListener('input', function() {
+        checkPasswordStrength(this.value);
+    });
+
+    // Password match validation
+    const passwordConfirm = document.getElementById('password_confirm');
+    const passwordMatchError = document.getElementById('passwordMatchError');
+    
+    function checkPasswordMatch() {
+        const password = passwordInput.value;
+        const confirm = passwordConfirm.value;
+        
+        if (password !== confirm) {
+            passwordMatchError.textContent = 'Passwords do not match';
+            passwordConfirm.classList.add('is-invalid');
+            return false;
+        } else {
+            passwordMatchError.textContent = '';
+            passwordConfirm.classList.remove('is-invalid');
+            return true;
+        }
+    }
+    
+    passwordConfirm.addEventListener('input', checkPasswordMatch);
+    passwordInput.addEventListener('input', checkPasswordMatch);
+
+    // Username availability check
+    const usernameInput = document.getElementById('username');
+    const usernameError = document.getElementById('usernameError');
+    let usernameTimeout;
+    
+    function checkUsernameAvailability() {
+        const username = usernameInput.value;
+        
+        if (username.length < 3) {
+            usernameError.textContent = 'Username must be at least 3 characters';
+            usernameInput.classList.add('is-invalid');
+            return;
+        }
+        
+        fetch(`/admin/check-username/?username=${encodeURIComponent(username)}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.exists) {
+                    usernameError.textContent = 'Username already taken';
+                    usernameInput.classList.add('is-invalid');
+                } else {
+                    usernameError.textContent = '';
+                    usernameInput.classList.remove('is-invalid');
+                    usernameInput.classList.add('is-valid');
+                }
+            })
+            .catch(error => {
+                console.error('Error checking username:', error);
+            });
+    }
+    
+    usernameInput.addEventListener('input', function() {
+        clearTimeout(usernameTimeout);
+        usernameTimeout = setTimeout(checkUsernameAvailability, 500);
+    });
+
+    // Email validation
+    const emailInput = document.getElementById('email');
+    const emailError = document.getElementById('emailError');
+    
+    emailInput.addEventListener('input', function() {
+        const email = this.value;
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        
+        if (!emailRegex.test(email)) {
+            emailError.textContent = 'Please enter a valid email address';
+            emailInput.classList.add('is-invalid');
+        } else {
+            emailError.textContent = '';
+            emailInput.classList.remove('is-invalid');
+            emailInput.classList.add('is-valid');
+        }
+    });
+
+    // Superuser warning
+    const superuserCheckbox = document.getElementById('is_superuser');
+    const staffCheckbox = document.getElementById('is_staff');
+    const superuserWarning = document.getElementById('superuserWarning');
+    
+    superuserCheckbox.addEventListener('change', function() {
+        if (this.checked) {
+            superuserWarning.style.display = 'block';
+            staffCheckbox.checked = true;
+            staffCheckbox.disabled = true;
+        } else {
+            superuserWarning.style.display = 'none';
+            staffCheckbox.disabled = false;
+        }
+    });
+    
+    // Form validation before submit
+    const form = document.getElementById('createAdminForm');
+    const submitBtn = document.getElementById('submitBtn');
+    
+    form.addEventListener('submit', function(e) {
+        let isValid = true;
+        
+        // Check password strength
+        if (!checkPasswordStrength(passwordInput.value)) {
+            alert('Please ensure your password meets all requirements');
+            isValid = false;
+        }
+        
+        // Check password match
+        if (!checkPasswordMatch()) {
+            alert('Passwords do not match');
+            isValid = false;
+        }
+        
+        // Check username
+        if (usernameInput.value.length < 3) {
+            alert('Username must be at least 3 characters');
+            isValid = false;
+        }
+        
+        // Check email
+        const email = emailInput.value;
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            alert('Please enter a valid email address');
+            isValid = false;
+        }
+        
+        if (!isValid) {
+            e.preventDefault();
+        } else {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Creating Admin User...';
+        }
+    });
+    
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl)
+    });
+</script>
+{% endblock %}

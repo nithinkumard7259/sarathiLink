@@ -1,0 +1,711 @@
+{% extends "core/base.html" %}
+
+{% block title %}Manage Requests - Admin Panel{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 mb-0">
+                <i class="fas fa-clipboard-list me-2"></i>Manage Requests
+            </h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}">Dashboard</a></li>
+                    <li class="breadcrumb-item active">Manage Requests</li>
+                </ol>
+            </nav>
+        </div>
+        <div>
+            <button class="btn btn-outline-primary" onclick="window.location.reload()">
+                <i class="fas fa-sync-alt me-1"></i> Refresh
+            </button>
+        </div>
+    </div>
+
+    <!-- Status Filter Tabs -->
+    <ul class="nav nav-tabs mb-4" id="requestTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if not current_status %}active{% endif %}" 
+                    onclick="filterByStatus('')" type="button">
+                <i class="fas fa-list me-1"></i> All Requests
+                <span class="badge bg-secondary ms-1">{{ total_all|default:"0" }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if current_status == 'PENDING' %}active{% endif %}" 
+                    onclick="filterByStatus('PENDING')" type="button">
+                <i class="fas fa-clock me-1"></i> Pending
+                <span class="badge bg-warning ms-1">{{ pending_count|default:"0" }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if current_status == 'APPROVED' %}active{% endif %}" 
+                    onclick="filterByStatus('APPROVED')" type="button">
+                <i class="fas fa-check-circle me-1"></i> Approved
+                <span class="badge bg-success ms-1">{{ approved_count|default:"0" }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if current_status == 'REJECTED' %}active{% endif %}" 
+                    onclick="filterByStatus('REJECTED')" type="button">
+                <i class="fas fa-times-circle me-1"></i> Rejected
+                <span class="badge bg-danger ms-1">{{ rejected_count|default:"0" }}</span>
+            </button>
+        </li>
+    </ul>
+
+    <!-- Driver Hire Requests Section -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="fas fa-user-tie me-2"></i>
+                    <strong>Driver Hire Requests</strong>
+                    <span class="badge bg-primary ms-2">{{ hire_requests.paginator.count }} Requests</span>
+                </div>
+                <small class="text-muted">Vehicle owners requesting drivers</small>
+            </div>
+        </div>
+        <div class="card-body">
+            {% if hire_requests %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Owner</th>
+                            <th>Driver Requested</th>
+                            <th>Message</th>
+                            <th>Request Date</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for request in hire_requests %}
+                        <tr class="{% if request.status == 'PENDING' %}table-warning{% elif request.status == 'APPROVED' %}table-success{% elif request.status == 'REJECTED' %}table-danger{% endif %}">
+                            <td>
+                                <strong>#{{ request.id }}</strong>
+                            </td>
+                            <td>
+                                <i class="fas fa-building text-primary me-1"></i>
+                                <strong>{{ request.owner.user.get_full_name|default:request.owner.user.username }}</strong>
+                                <br>
+                                <small class="text-muted">
+                                    <i class="fas fa-phone me-1"></i> {{ request.owner.phone }}
+                                </small>
+                            </td>
+                            <td>
+                                <i class="fas fa-user text-info me-1"></i>
+                                <strong>{{ request.driver.user.get_full_name|default:request.driver.user.username }}</strong>
+                                <br>
+                                <small class="text-muted">
+                                    <i class="fas fa-id-card me-1"></i> License: {{ request.driver.license_number }}
+                                </small>
+                            </td>
+                            <td>
+                                {% if request.message %}
+                                    <div class="message-box">
+                                        <i class="fas fa-quote-left text-muted me-1"></i>
+                                        "{{ request.message|truncatechars:100 }}"
+                                        {% if request.message|length > 100 %}
+                                            <button class="btn btn-link btn-sm p-0" onclick="showFullMessage('{{ request.id|escapejs }}', '{{ request.message|escapejs }}')">
+                                                Read more
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                {% else %}
+                                    <em class="text-muted">No message provided</em>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small>
+                                    <i class="fas fa-calendar-alt me-1"></i>
+                                    {{ request.created_at|date:"Y-m-d" }}
+                                    <br>
+                                    <i class="fas fa-clock me-1"></i>
+                                    {{ request.created_at|time:"H:i" }}
+                                </small>
+                            </td>
+                            <td>
+                                {% if request.status == 'PENDING' %}
+                                    <span class="badge bg-warning">
+                                        <i class="fas fa-clock me-1"></i> Pending
+                                    </span>
+                                {% elif request.status == 'APPROVED' %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check-circle me-1"></i> Approved
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-danger">
+                                        <i class="fas fa-times-circle me-1"></i> Rejected
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if request.status == 'PENDING' %}
+                                <div class="btn-group" role="group">
+                                    <button type="button" class="btn btn-sm btn-success" 
+                                            onclick="updateRequestStatus('hire', {{ request.id }}, 'APPROVED')">
+                                        <i class="fas fa-check me-1"></i> Approve
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-danger" 
+                                            onclick="updateRequestStatus('hire', {{ request.id }}, 'REJECTED')">
+                                        <i class="fas fa-times me-1"></i> Reject
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-info" 
+                                            data-bs-toggle="modal" data-bs-target="#viewHireRequestModal{{ request.id }}">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                {% else %}
+                                <button type="button" class="btn btn-sm btn-info" 
+                                        data-bs-toggle="modal" data-bs-target="#viewHireRequestModal{{ request.id }}">
+                                    <i class="fas fa-eye me-1"></i> View Details
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        <!-- View Hire Request Modal -->
+                        <div class="modal fade" id="viewHireRequestModal{{ request.id }}" tabindex="-1">
+                            <div class="modal-dialog modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">
+                                            <i class="fas fa-user-tie me-2"></i>
+                                            Driver Hire Request #{{ request.id }}
+                                        </h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="card mb-3">
+                                                    <div class="card-header bg-primary text-white">
+                                                        <i class="fas fa-building"></i> Owner Information
+                                                    </div>
+                                                    <div class="card-body">
+                                                        <p><strong>Name:</strong> {{ request.owner.user.get_full_name|default:request.owner.user.username }}</p>
+                                                        <p><strong>Username:</strong> {{ request.owner.user.username }}</p>
+                                                        <p><strong>Email:</strong> {{ request.owner.user.email|default:"Not provided" }}</p>
+                                                        <p><strong>Phone:</strong> {{ request.owner.phone }}</p>
+                                                        <p><strong>Address:</strong> {{ request.owner.address }}</p>
+                                                        <p><strong>Total Vehicles:</strong> {{ request.owner.vehicles.count }}</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="card mb-3">
+                                                    <div class="card-header bg-success text-white">
+                                                        <i class="fas fa-user-tie"></i> Driver Information
+                                                    </div>
+                                                    <div class="card-body">
+                                                        <p><strong>Name:</strong> {{ request.driver.user.get_full_name|default:request.driver.user.username }}</p>
+                                                        <p><strong>Username:</strong> {{ request.driver.user.username }}</p>
+                                                        <p><strong>Email:</strong> {{ request.driver.user.email|default:"Not provided" }}</p>
+                                                        <p><strong>Phone:</strong> {{ request.driver.phone }}</p>
+                                                        <p><strong>License Number:</strong> {{ request.driver.license_number }}</p>
+                                                        <p><strong>Experience:</strong> {{ request.driver.experience_years }} years</p>
+                                                        <p><strong>Address:</strong> {{ request.driver.address }}</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="card">
+                                            <div class="card-header bg-info text-white">
+                                                <i class="fas fa-envelope"></i> Request Message
+                                            </div>
+                                            <div class="card-body">
+                                                <p>{{ request.message|default:"No message provided." }}</p>
+                                                <hr>
+                                                <small class="text-muted">
+                                                    Requested on: {{ request.created_at|date:"F d, Y H:i:s" }}
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        {% if request.status == 'PENDING' %}
+                                            <button type="button" class="btn btn-success" 
+                                                    onclick="updateRequestStatus('hire', {{ request.id }}, 'APPROVED')">
+                                                <i class="fas fa-check"></i> Approve Request
+                                            </button>
+                                            <button type="button" class="btn btn-danger" 
+                                                    onclick="updateRequestStatus('hire', {{ request.id }}, 'REJECTED')">
+                                                <i class="fas fa-times"></i> Reject Request
+                                            </button>
+                                        {% endif %}
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination for Hire Requests -->
+            {% if hire_requests.paginator.num_pages > 1 %}
+            <nav aria-label="Hire requests pagination" class="mt-3">
+                <ul class="pagination justify-content-center">
+                    {% if hire_requests.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page_hire=1{% if current_status %}&status={{ current_status }}{% endif %}">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page_hire={{ hire_requests.previous_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <li class="page-item active">
+                        <span class="page-link">Page {{ hire_requests.number }} of {{ hire_requests.paginator.num_pages }}</span>
+                    </li>
+                    
+                    {% if hire_requests.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page_hire={{ hire_requests.next_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page_hire={{ hire_requests.paginator.num_pages }}{% if current_status %}&status={{ current_status }}{% endif %}">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+            
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-user-tie fa-3x text-muted mb-3"></i>
+                <h5>No driver hire requests found</h5>
+                <p class="text-muted">All driver hire requests will appear here.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Vehicle Drive Requests Section -->
+    <div class="card">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="fas fa-car me-2"></i>
+                    <strong>Vehicle Drive Requests</strong>
+                    <span class="badge bg-primary ms-2">{{ drive_requests.paginator.count }} Requests</span>
+                </div>
+                <small class="text-muted">Drivers requesting vehicles</small>
+            </div>
+        </div>
+        <div class="card-body">
+            {% if drive_requests %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Driver</th>
+                            <th>Vehicle Requested</th>
+                            <th>Owner</th>
+                            <th>Message</th>
+                            <th>Request Date</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for request in drive_requests %}
+                        <tr class="{% if request.status == 'PENDING' %}table-warning{% elif request.status == 'APPROVED' %}table-success{% elif request.status == 'REJECTED' %}table-danger{% endif %}">
+                            <td>
+                                <strong>#{{ request.id }}</strong>
+                            </td>
+                            <td>
+                                <i class="fas fa-user-tie text-info me-1"></i>
+                                <strong>{{ request.driver.user.get_full_name|default:request.driver.user.username }}</strong>
+                                <br>
+                                <small class="text-muted">
+                                    <i class="fas fa-phone me-1"></i> {{ request.driver.phone }}
+                                </small>
+                            </td>
+                            <td>
+                                <i class="fas fa-car text-success me-1"></i>
+                                <strong>{{ request.vehicle.vehicle_number }}</strong>
+                                <br>
+                                <small class="text-muted">
+                                    {{ request.vehicle.brand }} {{ request.vehicle.model }}
+                                </small>
+                            </td>
+                            <td>
+                                <i class="fas fa-building text-primary me-1"></i>
+                                {{ request.vehicle.owner.user.get_full_name|default:request.vehicle.owner.user.username }}
+                                <br>
+                                <small class="text-muted">{{ request.vehicle.owner.phone }}</small>
+                            </td>
+                            <td>
+                                {% if request.message %}
+                                    <div class="message-box">
+                                        <i class="fas fa-quote-left text-muted me-1"></i>
+                                        "{{ request.message|truncatechars:100 }}"
+                                        {% if request.message|length > 100 %}
+                                            <button class="btn btn-link btn-sm p-0" onclick="showFullMessage('{{ request.id|escapejs }}', '{{ request.message|escapejs }}')">
+                                                Read more
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                {% else %}
+                                    <em class="text-muted">No message provided</em>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small>
+                                    <i class="fas fa-calendar-alt me-1"></i>
+                                    {{ request.created_at|date:"Y-m-d" }}
+                                    <br>
+                                    <i class="fas fa-clock me-1"></i>
+                                    {{ request.created_at|time:"H:i" }}
+                                </small>
+                            </td>
+                            <td>
+                                {% if request.status == 'PENDING' %}
+                                    <span class="badge bg-warning">
+                                        <i class="fas fa-clock me-1"></i> Pending
+                                    </span>
+                                {% elif request.status == 'APPROVED' %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check-circle me-1"></i> Approved
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-danger">
+                                        <i class="fas fa-times-circle me-1"></i> Rejected
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if request.status == 'PENDING' %}
+                                <div class="btn-group" role="group">
+                                    <button type="button" class="btn btn-sm btn-success" 
+                                            onclick="updateRequestStatus('drive', {{ request.id }}, 'APPROVED')">
+                                        <i class="fas fa-check me-1"></i> Approve
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-danger" 
+                                            onclick="updateRequestStatus('drive', {{ request.id }}, 'REJECTED')">
+                                        <i class="fas fa-times me-1"></i> Reject
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-info" 
+                                            data-bs-toggle="modal" data-bs-target="#viewDriveRequestModal{{ request.id }}">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                {% else %}
+                                <button type="button" class="btn btn-sm btn-info" 
+                                        data-bs-toggle="modal" data-bs-target="#viewDriveRequestModal{{ request.id }}">
+                                    <i class="fas fa-eye me-1"></i> View Details
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        <!-- View Drive Request Modal -->
+                        <div class="modal fade" id="viewDriveRequestModal{{ request.id }}" tabindex="-1">
+                            <div class="modal-dialog modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">
+                                            <i class="fas fa-car me-2"></i>
+                                            Vehicle Drive Request #{{ request.id }}
+                                        </h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="card mb-3">
+                                                    <div class="card-header bg-info text-white">
+                                                        <i class="fas fa-user-tie"></i> Driver Information
+                                                    </div>
+                                                    <div class="card-body">
+                                                        <p><strong>Name:</strong> {{ request.driver.user.get_full_name|default:request.driver.user.username }}</p>
+                                                        <p><strong>Username:</strong> {{ request.driver.user.username }}</p>
+                                                        <p><strong>Email:</strong> {{ request.driver.user.email|default:"Not provided" }}</p>
+                                                        <p><strong>Phone:</strong> {{ request.driver.phone }}</p>
+                                                        <p><strong>License Number:</strong> {{ request.driver.license_number }}</p>
+                                                        <p><strong>Experience:</strong> {{ request.driver.experience_years }} years</p>
+                                                        <p><strong>Available:</strong> {% if request.driver.available %}Yes{% else %}No{% endif %}</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="card mb-3">
+                                                    <div class="card-header bg-success text-white">
+                                                        <i class="fas fa-car"></i> Vehicle Information
+                                                    </div>
+                                                    <div class="card-body">
+                                                        <p><strong>Number:</strong> {{ request.vehicle.vehicle_number }}</p>
+                                                        <p><strong>Model:</strong> {{ request.vehicle.brand }} {{ request.vehicle.model }}</p>
+                                                        <p><strong>Type:</strong> {{ request.vehicle.get_vehicle_type_display }}</p>
+                                                        <p><strong>Capacity:</strong> {{ request.vehicle.seating_capacity }} seats</p>
+                                                        <p><strong>Registration:</strong> {{ request.vehicle.registration_number }}</p>
+                                                        <p><strong>Owner:</strong> {{ request.vehicle.owner.user.get_full_name }}</p>
+                                                        <p><strong>Available:</strong> {% if request.vehicle.available %}Yes{% else %}No{% endif %}</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="card">
+                                            <div class="card-header bg-info text-white">
+                                                <i class="fas fa-envelope"></i> Request Message
+                                            </div>
+                                            <div class="card-body">
+                                                <p>{{ request.message|default:"No message provided." }}</p>
+                                                <hr>
+                                                <small class="text-muted">
+                                                    Requested on: {{ request.created_at|date:"F d, Y H:i:s" }}
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        {% if request.status == 'PENDING' %}
+                                            <button type="button" class="btn btn-success" 
+                                                    onclick="updateRequestStatus('drive', {{ request.id }}, 'APPROVED')">
+                                                <i class="fas fa-check"></i> Approve Request
+                                            </button>
+                                            <button type="button" class="btn btn-danger" 
+                                                    onclick="updateRequestStatus('drive', {{ request.id }}, 'REJECTED')">
+                                                <i class="fas fa-times"></i> Reject Request
+                                            </button>
+                                        {% endif %}
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination for Drive Requests -->
+            {% if drive_requests.paginator.num_pages > 1 %}
+            <nav aria-label="Drive requests pagination" class="mt-3">
+                <ul class="pagination justify-content-center">
+                    {% if drive_requests.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page_drive=1{% if current_status %}&status={{ current_status }}{% endif %}">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page_drive={{ drive_requests.previous_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <li class="page-item active">
+                        <span class="page-link">Page {{ drive_requests.number }} of {{ drive_requests.paginator.num_pages }}</span>
+                    </li>
+                    
+                    {% if drive_requests.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page_drive={{ drive_requests.next_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page_drive={{ drive_requests.paginator.num_pages }}{% if current_status %}&status={{ current_status }}{% endif %}">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+            
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-car fa-3x text-muted mb-3"></i>
+                <h5>No vehicle drive requests found</h5>
+                <p class="text-muted">All vehicle drive requests will appear here.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Request Summary Cards -->
+    <div class="row mt-4">
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-primary bg-opacity-10">
+                    <i class="fas fa-user-tie text-primary"></i>
+                </div>
+                <h3 class="mb-0">{{ total_hire_requests|default:"0" }}</h3>
+                <small class="text-muted">Total Hire Requests</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-success bg-opacity-10">
+                    <i class="fas fa-check-circle text-success"></i>
+                </div>
+                <h3 class="mb-0">{{ approved_hire_count|default:"0" }}</h3>
+                <small class="text-muted">Approved Hire Requests</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-info bg-opacity-10">
+                    <i class="fas fa-car text-info"></i>
+                </div>
+                <h3 class="mb-0">{{ total_drive_requests|default:"0" }}</h3>
+                <small class="text-muted">Total Drive Requests</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-warning bg-opacity-10">
+                    <i class="fas fa-clock text-warning"></i>
+                </div>
+                <h3 class="mb-0">{{ pending_requests_count|default:"0" }}</h3>
+                <small class="text-muted">Pending Actions</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Full Message Modal -->
+<div class="modal fade" id="fullMessageModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Full Request Message</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="fullMessageContent">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // CSRF Token setup
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    
+    const csrftoken = getCookie('csrftoken');
+    
+    // Update request status
+    function updateRequestStatus(requestType, requestId, status) {
+        if (confirm(`Are you sure you want to ${status.toLowerCase()} this ${requestType} request?`)) {
+            // Create form data
+            const formData = new FormData();
+            formData.append('status', status);
+            formData.append('csrfmiddlewaretoken', csrftoken);
+            
+            // Determine URL based on request type
+            let url = '';
+            if (requestType === 'hire') {
+                url = `/admin/hire-request/${requestId}/update/`;
+            } else {
+                url = `/admin/drive-request/${requestId}/update/`;
+            }
+            
+            fetch(url, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': csrftoken
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Error updating request status. Please try again.');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred. Please try again.');
+            });
+        }
+    }
+    
+    // Filter by status
+    function filterByStatus(status) {
+        const url = new URL(window.location.href);
+        if (status) {
+            url.searchParams.set('status', status);
+        } else {
+            url.searchParams.delete('status');
+        }
+        window.location.href = url.toString();
+    }
+    
+    // Show full message in modal
+    function showFullMessage(requestId, message) {
+        document.getElementById('fullMessageContent').innerHTML = `
+            <div class="card">
+                <div class="card-body">
+                    <i class="fas fa-quote-left text-muted mb-2 d-block"></i>
+                    <p class="lead">${message}</p>
+                    <i class="fas fa-quote-right text-muted mt-2 d-block text-end"></i>
+                </div>
+            </div>
+        `;
+        new bootstrap.Modal(document.getElementById('fullMessageModal')).show();
+    }
+    
+    // Auto-refresh pending requests count (every 30 seconds)
+    function refreshPendingCount() {
+        fetch('/admin/pending-requests-count/')
+            .then(response => response.json())
+            .then(data => {
+                const pendingBadge = document.querySelector('.nav-link .badge.bg-warning');
+                if (pendingBadge && data.pending_count !== undefined) {
+                    pendingBadge.textContent = data.pending_count;
+                }
+            })
+            .catch(error => console.error('Error refreshing count:', error));
+    }
+    
+    // Refresh pending count every 30 seconds (optional)
+    // setInterval(refreshPendingCount, 30000);
+    
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl)
+    });
+</script>
+{% endblock %}

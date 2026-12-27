@@ -1,0 +1,124 @@
+{% extends "core/base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="mb-4">Admin Dashboard</h1>
+    
+    <!-- Stats Cards -->
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card text-white bg-primary mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">Total Users</h5>
+                    <p class="card-text display-4">{{ total_users }}</p>
+                    <small>Drivers: {{ total_drivers }} | Owners: {{ total_owners }} | Travelers: {{ total_travelers }}</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card text-white bg-success mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">Vehicles</h5>
+                    <p class="card-text display-4">{{ total_vehicles }}</p>
+                    <small>Available: {{ available_vehicles }} | Unavailable: {{ unavailable_vehicles }}</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card text-white bg-info mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">Bookings</h5>
+                    <p class="card-text display-4">{{ total_bookings }}</p>
+                    <small>Confirmed: {{ confirmed_bookings }} | Completed: {{ completed_bookings }}</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card text-white bg-warning mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">Revenue</h5>
+                    <p class="card-text display-4">${{ total_revenue|floatformat:2 }}</p>
+                    <small>Total earnings from completed trips</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Bookings -->
+    <div class="row mt-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Recent Bookings</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Traveler</th>
+                                    <th>Vehicle</th>
+                                    <th>Journey Date</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for booking in recent_bookings %}
+                                <tr>
+                                    <td>#{{ booking.id }}</td>
+                                    <td>{{ booking.traveler.user.get_full_name }}</td>
+                                    <td>{{ booking.vehicle.vehicle_number }}</td>
+                                    <td>{{ booking.journey_date }}</td>
+                                    <td>${{ booking.total_amount }}</td>
+                                    <td>
+                                        <span class="badge badge-{% if booking.status == 'CONFIRMED' %}success{% elif booking.status == 'COMPLETED' %}info{% elif booking.status == 'CANCELLED' %}danger{% else %}warning{% endif %}">
+                                            {{ booking.status }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="6">No bookings found.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Pending Requests</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        {% for request in recent_requests|slice:":5" %}
+                            <div class="list-group-item">
+                                <small class="text-muted">{{ request.created_at|timesince }} ago</small>
+                                <p class="mb-1">
+                                    {% if request.owner %}
+                                        Hire Request: {{ request.owner.user.get_full_name }} → {{ request.driver.user.get_full_name }}
+                                    {% else %}
+                                        Drive Request: {{ request.driver.user.get_full_name }} → {{ request.vehicle.vehicle_number }}
+                                    {% endif %}
+                                </p>
+                                <span class="badge badge-warning">{{ request.status }}</span>
+                            </div>
+                        {% empty %}
+                            <p class="text-muted">No pending requests.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

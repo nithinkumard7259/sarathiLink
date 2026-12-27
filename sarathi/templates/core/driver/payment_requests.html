@@ -1,0 +1,154 @@
+{% extends "core/driver/base.html" %}
+
+{% block title %}Payment Requests - Driver Panel{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 mb-0">
+                <i class="fas fa-rupee-sign me-2"></i>Payment Requests
+            </h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'driver_dashboard' %}">Dashboard</a></li>
+                    <li class="breadcrumb-item active">Payment Requests</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="stats-card">
+                <div class="stats-icon bg-warning bg-opacity-10">
+                    <i class="fas fa-clock text-warning"></i>
+                </div>
+                <h3>₹{{ pending_amount|floatformat:2 }}</h3>
+                <small>Pending Requests</small>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stats-card">
+                <div class="stats-icon bg-success bg-opacity-10">
+                    <i class="fas fa-check-circle text-success"></i>
+                </div>
+                <h3>₹{{ approved_amount|floatformat:2 }}</h3>
+                <small>Approved</small>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stats-card">
+                <div class="stats-icon bg-info bg-opacity-10">
+                    <i class="fas fa-rupee-sign text-info"></i>
+                </div>
+                <h3>₹{{ paid_amount|floatformat:2 }}</h3>
+                <small>Total Received</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Requests List -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-list me-2"></i>Your Payment Requests
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if payment_requests %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Request ID</th>
+                                <th>Booking #</th>
+                                <th>Owner</th>
+                                <th>Amount</th>
+                                <th>Request Date</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for req in payment_requests %}
+                            <tr>
+                                <td>#{{ req.id }}</a>
+                                <td><a href="{% url 'driver_trip_detail' req.booking.id %}">#{{ req.booking.id }}</a></a>
+                                <td>{{ req.owner.user.get_full_name }}</a>
+                                <td><strong class="text-success">₹{{ req.amount|floatformat:2 }}</strong></a>
+                                <td>{{ req.created_at|date:"Y-m-d H:i" }}</a>
+                                <td>
+                                    {% if req.status == 'PENDING' %}
+                                        <span class="badge bg-warning">Pending</span>
+                                    {% elif req.status == 'APPROVED' %}
+                                        <span class="badge bg-info">Approved</span>
+                                    {% elif req.status == 'REJECTED' %}
+                                        <span class="badge bg-danger">Rejected</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Paid</span>
+                                    {% endif %}
+                                </a>
+                                <td>
+                                    {% if req.status == 'APPROVED' %}
+                                        <button class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#paymentDetailsModal{{ req.id }}">
+                                            <i class="fas fa-eye"></i> Track
+                                        </button>
+                                    {% elif req.status == 'REJECTED' and req.response_message %}
+                                        <button class="btn btn-sm btn-warning" data-bs-toggle="tooltip" title="{{ req.response_message }}">
+                                            <i class="fas fa-comment"></i> Reason
+                                        </button>
+                                    {% endif %}
+                                </a>
+                            </tr>
+
+                            <!-- Payment Details Modal -->
+                            <div class="modal fade" id="paymentDetailsModal{{ req.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Payment Status - Request #{{ req.id }}</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <div class="alert alert-info">
+                                                <strong>Amount:</strong> ₹{{ req.amount|floatformat:2 }}<br>
+                                                <strong>Status:</strong> <span class="badge bg-info">Approved</span><br>
+                                                <strong>Owner:</strong> {{ req.owner.user.get_full_name }}<br>
+                                                <strong>Phone:</strong> {{ req.owner.phone }}
+                                            </div>
+                                            <div class="alert alert-warning">
+                                                <i class="fas fa-clock me-2"></i>
+                                                Your payment request has been approved. The owner will process the payment soon.
+                                            </div>
+                                            <div class="alert alert-secondary">
+                                                <strong>Your Payment Details:</strong><br>
+                                                UPI ID: {{ req.driver_upi_id|default:"Not provided" }}<br>
+                                                Bank: {{ req.driver_bank_name|default:"Not provided" }}
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-rupee-sign fa-3x text-muted mb-3"></i>
+                    <h5>No payment requests found</h5>
+                    <p class="text-muted">Request payment for completed trips from vehicle owners.</p>
+                    <a href="{% url 'driver_my_trips' %}" class="btn btn-primary">
+                        <i class="fas fa-eye me-2"></i>View Completed Trips
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

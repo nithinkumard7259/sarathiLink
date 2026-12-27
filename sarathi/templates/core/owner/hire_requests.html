@@ -1,0 +1,133 @@
+{% extends "core/owner/base.html" %}
+
+{% block title %}Hire Requests - Owner Panel{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 mb-0">
+                <i class="fas fa-clipboard-list me-2"></i>Driver Hire Requests
+            </h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'owner_dashboard' %}">Dashboard</a></li>
+                    <li class="breadcrumb-item active">Hire Requests</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Status Filters -->
+    <ul class="nav nav-tabs mb-4">
+        <li class="nav-item">
+            <a class="nav-link {% if not current_status %}active{% endif %}" href="{% url 'owner_hire_requests' %}">
+                All Requests
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if current_status == 'PENDING' %}active{% endif %}" href="?status=PENDING">
+                Pending
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if current_status == 'APPROVED' %}active{% endif %}" href="?status=APPROVED">
+                Approved
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if current_status == 'REJECTED' %}active{% endif %}" href="?status=REJECTED">
+                Rejected
+            </a>
+        </li>
+    </ul>
+
+    <!-- Requests List -->
+    <div class="card">
+        <div class="card-body">
+            {% if hire_requests %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Request ID</th>
+                                <th>Driver Details</th>
+                                <th>Message</th>
+                                <th>Request Date</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for request in hire_requests %}
+                            <tr class="{% if request.status == 'PENDING' %}table-warning{% endif %}">
+                                <td>#{{ request.id }}</td>
+                                <td>
+                                    <strong>{{ request.driver.user.get_full_name }}</strong><br>
+                                    <small class="text-muted">
+                                        <i class="fas fa-id-card"></i> {{ request.driver.license_number }}<br>
+                                        <i class="fas fa-phone"></i> {{ request.driver.phone }}<br>
+                                        <i class="fas fa-star"></i> {{ request.driver.experience_years }} years
+                                    </small>
+                                </td>
+                                <td>
+                                    {% if request.message %}
+                                        "{{ request.message|truncatechars:80 }}"
+                                    {% else %}
+                                        <em class="text-muted">No message</em>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {{ request.created_at|date:"Y-m-d H:i" }}<br>
+                                    <small class="text-muted">{{ request.created_at|timesince }} ago</small>
+                                </td>
+                                <td>
+                                    {% if request.status == 'PENDING' %}
+                                        <span class="badge bg-warning">Pending</span>
+                                    {% elif request.status == 'APPROVED' %}
+                                        <span class="badge bg-success">Approved</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Rejected</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if request.status == 'PENDING' %}
+                                        <div class="btn-group">
+                                            <form method="post" action="{% url 'owner_update_hire_request' request.id %}" style="display: inline;">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="action" value="approve">
+                                                <button type="submit" class="btn btn-sm btn-success" 
+                                                        onclick="return confirm('Approve this driver?')">
+                                                    <i class="fas fa-check"></i> Approve
+                                                </button>
+                                            </form>
+                                            <form method="post" action="{% url 'owner_update_hire_request' request.id %}" style="display: inline;">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="action" value="reject">
+                                                <button type="submit" class="btn btn-sm btn-danger"
+                                                        onclick="return confirm('Reject this driver?')">
+                                                    <i class="fas fa-times"></i> Reject
+                                                </button>
+                                            </form>
+                                        </div>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+                    <h5>No hire requests found</h5>
+                    <p class="text-muted">When drivers request to work with you, they'll appear here.</p>
+                    <a href="{% url 'owner_search_drivers' %}" class="btn btn-primary">
+                        <i class="fas fa-search me-2"></i>Find Drivers
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

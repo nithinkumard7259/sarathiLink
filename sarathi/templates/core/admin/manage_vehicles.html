@@ -1,0 +1,443 @@
+{% extends "core/base.html" %}
+
+{% block title %}Manage Vehicles - Admin Panel{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 mb-0">
+                <i class="fas fa-car me-2"></i>Manage Vehicles
+            </h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}">Dashboard</a></li>
+                    <li class="breadcrumb-item active">Manage Vehicles</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Filters and Search -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Vehicle Type</label>
+                    <select name="type" class="form-select">
+                        <option value="">All Types</option>
+                        {% for type_code, type_name in vehicle_types %}
+                        <option value="{{ type_code }}" {% if current_type == type_code %}selected{% endif %}>
+                            {{ type_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Availability</label>
+                    <select name="availability" class="form-select">
+                        <option value="">All Vehicles</option>
+                        <option value="available" {% if current_availability == 'available' %}selected{% endif %}>Available</option>
+                        <option value="unavailable" {% if current_availability == 'unavailable' %}selected{% endif %}>Unavailable</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Search</label>
+                    <input type="text" name="search" class="form-control" 
+                           placeholder="Search by number, brand, model, or registration..." 
+                           value="{{ search_query }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">&nbsp;</label>
+                    <div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-search me-1"></i> Filter
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Vehicles Table -->
+    <div class="card">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-list me-2"></i>Vehicles List</span>
+                <span class="badge bg-info">{{ page_obj.paginator.count }} Total Vehicles</span>
+            </div>
+        </div>
+        <div class="card-body">
+            {% if page_obj %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Vehicle Number</th>
+                            <th>Brand & Model</th>
+                            <th>Type</th>
+                            <th>Seating Capacity</th>
+                            <th>Registration Number</th>
+                            <th>Owner</th>
+                            <th>Current Driver</th>
+                            <th>Status</th>
+                            <th>Insurance Valid Till</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for vehicle in page_obj %}
+                        <tr>
+                            <td>{{ vehicle.id }}</td>
+                            <td>
+                                <strong>{{ vehicle.vehicle_number }}</strong>
+                            </td>
+                            <td>
+                                {{ vehicle.brand }} {{ vehicle.model }}
+                            </td>
+                            <td>
+                                <span class="badge bg-info">
+                                    <i class="fas fa-{% if vehicle.vehicle_type == 'CAR' %}car{% elif vehicle.vehicle_type == 'SUV' %}car-side{% elif vehicle.vehicle_type == 'VAN' %}shuttle-van{% elif vehicle.vehicle_type == 'BUS' %}bus{% else %}truck{% endif %}"></i>
+                                    {{ vehicle.get_vehicle_type_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <i class="fas fa-user-friends me-1"></i> {{ vehicle.seating_capacity }}
+                            </td>
+                            <td>
+                                <small class="text-muted">{{ vehicle.registration_number }}</small>
+                            </td>
+                            <td>
+                                <strong>{{ vehicle.owner.user.get_full_name|default:vehicle.owner.user.username }}</strong>
+                                <br>
+                                <small class="text-muted">{{ vehicle.owner.phone }}</small>
+                            </td>
+                            <td>
+                                {% with current_driver=vehicle.drivervehicle_set.filter.active.first %}
+                                    {% if current_driver %}
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-user-check me-1"></i>
+                                            {{ current_driver.driver.user.get_full_name|default:current_driver.driver.user.username }}
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-warning">
+                                            <i class="fas fa-user-clock me-1"></i> No Driver Assigned
+                                        </span>
+                                    {% endif %}
+                                {% endwith %}
+                            </td>
+                            <td>
+                                {% if vehicle.available %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check-circle me-1"></i> Available
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-danger">
+                                        <i class="fas fa-times-circle me-1"></i> Unavailable
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if vehicle.insurance_valid_till %}
+                                    {% if vehicle.insurance_valid_till < now %}
+                                        <span class="badge bg-danger">
+                                            <i class="fas fa-exclamation-triangle me-1"></i> Expired
+                                        </span>
+                                    {% elif vehicle.insurance_valid_till < now|date:"Y-m-d"|add:"30 days" %}
+                                        <span class="badge bg-warning">
+                                            <i class="fas fa-clock me-1"></i> Expiring Soon
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-shield-alt me-1"></i> Valid
+                                        </span>
+                                    {% endif %}
+                                    <br>
+                                    <small>{{ vehicle.insurance_valid_till|date:"Y-m-d" }}</small>
+                                {% else %}
+                                    <span class="badge bg-secondary">Not Specified</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <button type="button" class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#viewVehicleModal{{ vehicle.id }}">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <form method="post" action="{% url 'toggle_vehicle_availability' vehicle.id %}" style="display: inline;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-{% if vehicle.available %}warning{% else %}success{% endif %}" 
+                                                onclick="return confirm('Are you sure you want to {% if vehicle.available %}make this vehicle unavailable{% else %}make this vehicle available{% endif %}?')">
+                                            <i class="fas fa-{% if vehicle.available %}ban{% else %}check{% endif %}"></i>
+                                        </button>
+                                    </form>
+                                </div>
+
+                                <!-- View Vehicle Modal -->
+                                <div class="modal fade" id="viewVehicleModal{{ vehicle.id }}" tabindex="-1">
+                                    <div class="modal-dialog modal-lg">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-car me-2"></i>Vehicle Details - {{ vehicle.vehicle_number }}
+                                </h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <div class="mb-3">
+                                                            <label class="text-muted small">Vehicle Number</label>
+                                                            <p><strong>{{ vehicle.vehicle_number }}</strong></p>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="text-muted small">Brand & Model</label>
+                                                            <p>{{ vehicle.brand }} {{ vehicle.model }}</p>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="text-muted small">Vehicle Type</label>
+                                                            <p>{{ vehicle.get_vehicle_type_display }}</p>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="text-muted small">Seating Capacity</label>
+                                                            <p>{{ vehicle.seating_capacity }} seats</p>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <div class="mb-3">
+                                                            <label class="text-muted small">Registration Number</label>
+                                                            <p>{{ vehicle.registration_number }}</p>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="text-muted small">Insurance Valid Till</label>
+                                                            <p>{{ vehicle.insurance_valid_till|date:"F d, Y" }}</p>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="text-muted small">Status</label>
+                                                            <p>
+                                                                {% if vehicle.available %}
+                                                                    <span class="badge bg-success">Available</span>
+                                                                {% else %}
+                                                                    <span class="badge bg-danger">Unavailable</span>
+                                                                {% endif %}
+                                                            </p>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="text-muted small">Owner</label>
+                                                            <p>
+                                                                <strong>{{ vehicle.owner.user.get_full_name|default:vehicle.owner.user.username }}</strong><br>
+                                                                Phone: {{ vehicle.owner.phone }}<br>
+                                                                Address: {{ vehicle.owner.address }}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <hr>
+                                                <h6 class="mb-3"><i class="fas fa-user-friends"></i> Driver Assignment History</h6>
+                                                <div class="table-responsive">
+                                                    <table class="table table-sm">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>Driver Name</th>
+                                                                <th>Assigned Date</th>
+                                                                <th>Status</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {% for assignment in vehicle.drivervehicle_set.all %}
+                                                            <tr>
+                                                                <td>{{ assignment.driver.user.get_full_name|default:assignment.driver.user.username }}</td>
+                                                                <td>{{ assignment.assigned_date|date:"Y-m-d" }}</td>
+                                                                <td>
+                                                                    {% if assignment.active %}
+                                                                        <span class="badge bg-success">Active</span>
+                                                                    {% else %}
+                                                                        <span class="badge bg-secondary">Inactive</span>
+                                                                    {% endif %}
+                                                                </td>
+                                                            </tr>
+                                                            {% empty %}
+                                                            <tr>
+                                                                <td colspan="3" class="text-center">No driver assignments</td>
+                                                            </tr>
+                                                            {% endfor %}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+
+                                                <hr>
+                                                <h6 class="mb-3"><i class="fas fa-calendar-check"></i> Recent Bookings</h6>
+                                                <div class="table-responsive">
+                                                    <table class="table table-sm">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>Booking ID</th>
+                                                                <th>Traveler</th>
+                                                                <th>Journey Date</th>
+                                                                <th>Status</th>
+                                                                <th>Amount</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {% for booking in vehicle.booking_set.all|slice:":5" %}
+                                                            <tr>
+                                                                <td>#{{ booking.id }}</td>
+                                                                <td>{{ booking.traveler.user.get_full_name|default:booking.traveler.user.username }}</td>
+                                                                <td>{{ booking.journey_date|date:"Y-m-d" }}</td>
+                                                                <td>
+                                                                    {% if booking.status == 'CONFIRMED' %}
+                                                                        <span class="badge bg-success">Confirmed</span>
+                                                                    {% elif booking.status == 'COMPLETED' %}
+                                                                        <span class="badge bg-info">Completed</span>
+                                                                    {% elif booking.status == 'CANCELLED' %}
+                                                                        <span class="badge bg-danger">Cancelled</span>
+                                                                    {% else %}
+                                                                        <span class="badge bg-warning">Pending</span>
+                                                                    {% endif %}
+                                                                </td>
+                                                                <td>${{ booking.total_amount }}</td>
+                                                            </tr>
+                                                            {% empty %}
+                                                            <tr>
+                                                                <td colspan="5" class="text-center">No bookings found</td>
+                                                            </tr>
+                                                            {% endfor %}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if page_obj.paginator.num_pages > 1 %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{% if current_type %}&type={{ current_type }}{% endif %}{% if current_availability %}&availability={{ current_availability }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if current_type %}&type={{ current_type }}{% endif %}{% if current_availability %}&availability={{ current_availability }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ num }}{% if current_type %}&type={{ current_type }}{% endif %}{% if current_availability %}&availability={{ current_availability }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">
+                                    {{ num }}
+                                </a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if current_type %}&type={{ current_type }}{% endif %}{% if current_availability %}&availability={{ current_availability }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if current_type %}&type={{ current_type }}{% endif %}{% if current_availability %}&availability={{ current_availability }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-car fa-3x text-muted mb-3"></i>
+                <h5>No vehicles found</h5>
+                <p class="text-muted">Try adjusting your search or filter criteria.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mt-4">
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-primary bg-opacity-10">
+                    <i class="fas fa-car text-primary"></i>
+                </div>
+                <h3 class="mb-0">{{ total_vehicles|default:"0" }}</h3>
+                <small class="text-muted">Total Vehicles</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-success bg-opacity-10">
+                    <i class="fas fa-check-circle text-success"></i>
+                </div>
+                <h3 class="mb-0">{{ available_vehicles|default:"0" }}</h3>
+                <small class="text-muted">Available Vehicles</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-danger bg-opacity-10">
+                    <i class="fas fa-times-circle text-danger"></i>
+                </div>
+                <h3 class="mb-0">{{ unavailable_vehicles|default:"0" }}</h3>
+                <small class="text-muted">Unavailable Vehicles</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-icon bg-warning bg-opacity-10">
+                    <i class="fas fa-exclamation-triangle text-warning"></i>
+                </div>
+                <h3 class="mb-0">{{ expiring_insurance|default:"0" }}</h3>
+                <small class="text-muted">Insurance Expiring Soon</small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize all tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl)
+    });
+
+    // Confirm status change
+    document.querySelectorAll('.toggle-status').forEach(button => {
+        button.addEventListener('click', function(e) {
+            if (!confirm('Are you sure you want to change the status of this vehicle?')) {
+                e.preventDefault();
+            }
+        });
+    });
+
+    // Highlight expiring insurance
+    document.querySelectorAll('.insurance-expiring').forEach(element => {
+        element.style.backgroundColor = '#fff3cd';
+    });
+</script>
+{% endblock %}

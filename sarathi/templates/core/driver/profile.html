@@ -1,0 +1,70 @@
+{% extends "core/driver/base.html" %}
+
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-user-circle me-2"></i>Driver Profile</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <h6 class="mb-3">Personal Information</h6>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label>First Name</label>
+                                <input type="text" name="first_name" class="form-control" value="{{ driver.user.first_name }}">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label>Last Name</label>
+                                <input type="text" name="last_name" class="form-control" value="{{ driver.user.last_name }}">
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label>Email</label>
+                            <input type="email" name="email" class="form-control" value="{{ driver.user.email }}">
+                        </div>
+                        
+                        <h6 class="mb-3 mt-4">Driver Information</h6>
+                        <div class="mb-3">
+                            <label>Phone Number</label>
+                            <input type="tel" name="phone" class="form-control" value="{{ driver.phone }}">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label>License Number</label>
+                            <input type="text" name="license_number" class="form-control" value="{{ driver.license_number }}">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label>Years of Experience</label>
+                            <input type="number" name="experience_years" class="form-control" value="{{ driver.experience_years }}">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label>Address</label>
+                            <textarea name="address" class="form-control" rows="3">{{ driver.address }}</textarea>
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            To change your password, please contact support.
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i> Update Profile
+                        </button>
+                        <a href="{% url 'driver_dashboard' %}" class="btn btn-secondary">Cancel</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
